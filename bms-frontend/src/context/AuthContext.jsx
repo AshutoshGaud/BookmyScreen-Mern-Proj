@@ -8,7 +8,10 @@ const AuthContext = createContext(null);
 export const AuthProvider = ({ children }) => {
   const [step, setStep] = useState(1);
   const [showModal, setShowModal] = useState(false);
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(() => {
+  const savedUser = localStorage.getItem("user");
+  return savedUser ? JSON.parse(savedUser) : null;
+});
   const [authData, setAuthData] = useState(null);
   const [email, setEmail] = useState("");
   const [hash, setHash] = useState("");
@@ -57,6 +60,10 @@ export const AuthProvider = ({ children }) => {
 
           if (res.data?.user?.activateUser) {
             setUser(res.data.user);
+            localStorage.setItem(
+            "user",
+            JSON.stringify(res.data.user)
+            );
             setShowModal(false);
             toast.success("Login successful");
             return;
@@ -100,13 +107,17 @@ export const AuthProvider = ({ children }) => {
 
   // 🔥 LOGOUT
   const logout = () => {
-    setUser(null);
-    setStep(1);
-    setEmail("");
-    setHash("");
-    setAuthData(null);
-    toast.success("Logged out");
-  };
+  localStorage.removeItem("user");
+
+  setUser(null);
+
+  setStep(1);
+  setEmail("");
+  setHash("");
+  setAuthData(null);
+
+  toast.success("Logged out");
+};
 
   return (
     <AuthContext.Provider

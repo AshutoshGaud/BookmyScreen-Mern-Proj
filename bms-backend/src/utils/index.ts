@@ -2,6 +2,8 @@ import { Types } from "mongoose";
 import { IMovie } from "../modules/movie/movie.interface";
 import { IShow } from "../show/show.interface";
 import { ITheater } from "../modules/theater/theater.interface";
+import { customAlphabet } from "nanoid";
+
 
 type GroupedShow = {
   movie: Types.ObjectId | IMovie;
@@ -25,28 +27,70 @@ export const isValidEmail = (email: string): boolean => {
 export const generateSeatLayout = () => {
   return [
     {
-      row: "E",
+      row: "G",
       type: "PREMIUM",
       price: 510,
-      seats: Array.from({ length: 10 }, (_, i) => ({
+      seats: Array.from({ length: 12 }, (_, i) => ({
         number: i + 1,
         status: "AVAILABLE",
       })),
     },
+
+    {
+      row: "F",
+      type: "PREMIUM",
+      price: 510,
+      seats: Array.from({ length: 12 }, (_, i) => ({
+        number: i + 1,
+        status: "AVAILABLE",
+      })),
+    },
+
+    {
+      row: "E",
+      type: "EXECUTIVE",
+      price: 290,
+      seats: Array.from({ length: 14 }, (_, i) => ({
+        number: i + 1,
+        status: "AVAILABLE",
+      })),
+    },
+
     {
       row: "D",
       type: "EXECUTIVE",
       price: 290,
-      seats: Array.from({ length: 20 }, (_, i) => ({
+      seats: Array.from({ length: 14 }, (_, i) => ({
         number: i + 1,
         status: "AVAILABLE",
       })),
     },
+
     {
       row: "C",
       type: "EXECUTIVE",
       price: 290,
-      seats: Array.from({ length: 20 }, (_, i) => ({
+      seats: Array.from({ length: 14 }, (_, i) => ({
+        number: i + 1,
+        status: "AVAILABLE",
+      })),
+    },
+
+    {
+      row: "B",
+      type: "NORMAL",
+      price: 190,
+      seats: Array.from({ length: 16 }, (_, i) => ({
+        number: i + 1,
+        status: "AVAILABLE",
+      })),
+    },
+
+    {
+      row: "A",
+      type: "NORMAL",
+      price: 190,
+      seats: Array.from({ length: 16 }, (_, i) => ({
         number: i + 1,
         status: "AVAILABLE",
       })),
@@ -88,4 +132,9 @@ export const groupShowsByTheatreAndMovie = (
   });
 
   return Object.values(grouped);
+};
+
+const nanoid = customAlphabet("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", 10);
+export const generateUniqueId = (): string => {
+  return `BMS-${nanoid()}`;
 };

@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import Header from "../components/seat-layout/Header";
 import Footer from "../components/seat-layout/Footer";
 import { useParams } from "react-router-dom";
@@ -6,170 +6,296 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { getShowById } from "../apis";
 import screenImg from "../assets/screen.png";
 import { useSeatContext } from "../context/SeatContext";
+import { socket } from "../utils/socket";
+import { toast } from "react-toastify";
 
-/* 🎟️ Seat */
-const Seat = ({ seat, row, selectedSeats, onClick }) => {
+
+const Seat = ({ seat, row, selectedSeats, lockedSeats, onClick }) => {
   const seatId = `${row}${seat.number}`;
-  const isSelected = selectedSeats.includes(seatId);
+  const isLocked = lockedSeats.includes(seatId);
 
+  const isSelected = selectedSeats.some(
+    (s) => s.seatNumber === seatId
+  );
+
+   
   return (
     <button
       onClick={onClick}
-      disabled={seat.status === "occupied"}
+      disabled={
+  seat.status === "occupied" ||
+  isLocked
+}
       className={`
-        w-9 h-9 rounded-md text-xs font-medium border flex items-center justify-center
-        transition-all duration-200
-        ${
-          seat.status === "occupied"
-            ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-            : isSelected
-            ? "bg-purple-600 text-white scale-105 shadow-md"
-            : "bg-white border-gray-400 hover:bg-purple-100 hover:scale-105"
-        }
-      `}
+  w-9 h-9 rounded-md text-xs font-medium border flex items-center justify-center
+  transition-all duration-200
+
+  ${
+    seat.status === "occupied"
+      ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+
+      : isLocked
+      ? "bg-red-500 text-white cursor-not-allowed"
+
+      : isSelected
+      ? "bg-purple-600 text-white scale-105 shadow-md"
+
+      : "bg-white border-gray-400 hover:bg-purple-100 hover:scale-105"
+  }
+`}
     >
-      {seat.status === "occupied" ? "×" : seat.number}
+      {
+  seat.status === "occupied"
+    ? "X"
+    : isLocked
+    ? "🔒"
+    : seat.number
+}
     </button>
   );
 };
 
 const SeatLayout = () => {
   const { showId } = useParams();
-  const { selectedSeats, setSelectedSeats } = useSeatContext();
+  const [lockedSeats, setLockedSeats] = useState([]);
 
-  /* 📡 Fetch Data */
-  const { data: showData } = useQuery({
-    queryKey: ["show", showId],
-    queryFn: async () => await getShowById(showId),
-    placeholderData: keepPreviousData,
-    enabled: !!showId,
-    select: (res) => res.data,
+  const {
+  selectedSeats,
+  setSelectedSeats,
+  setShowData,
+} = useSeatContext();
+
+useEffect(() => {
+
+  if (!socket.connected) {
+    socket.connect();
+  }
+
+  socket.on("connect", () => {
+    console.log("CONNECTED:", socket.id);
   });
 
-  /* 🎯 Seat Select */
-  const handleSelectSeat = (row, number) => {
-    const seatId = `${row}${number}`;
-
-    setSelectedSeats((prev) =>
-      prev.includes(seatId)
-        ? prev.filter((id) => id !== seatId)
-        : [...prev, seatId]
-    );
+  return () => {
+    socket.off("connect");
   };
 
-  /* 🔄 Reset */
+}, []);
+
+useEffect(() => {
+
+  socket.on("seat-locked", ({ seatIds, showId: incommingShowId }) => {
+    if (incommingShowId !== showId) return;
+
+    setLockedSeats((prev) => [...new Set([...prev, ...seatIds])]);
+  })
+
+
+  socket.on(
+  "seat-locked-failed",
+  ({ alreadyLocked }) => {
+    toast.error(
+      `Seats already locked: ${alreadyLocked.join(
+        ", "
+      )}`
+    );
+  }
+);
+  return () => {
+    socket.off("seat-locked");
+    socket.off("seat-unlocked");
+    socket.off("seat-locked-failed");
+  };
+
+}, []);
+
+const { data: showData } = useQuery({
+  queryKey: ["show", showId],
+  queryFn: async () => await getShowById(showId),
+  placeholderData: keepPreviousData,
+  enabled: !!showId,
+  select: (res) => res.data,
+});
+
+useEffect(() => {
+  if (showData) {
+    setShowData(showData);
+  }
+}, [showData, setShowData]);
+
   useEffect(() => {
     setSelectedSeats([]);
   }, [showId]);
 
-  /* 🧠 GROUP + SAFE SORT */
+  useEffect(() => {
+
+  if (!showId) return;
+
+  socket.emit("join-show", { showId });
+
+
+  socket.on("locked-seats-initials", ({ seatIds }) => {
+
+    console.log("INITIAL LOCKED:", seatIds);
+
+    setLockedSeats(seatIds);
+
+  });
+
+  return () => {
+  socket.off("locked-seats-initials");
+  socket.off("seat-locked");
+};
+
+}, [showId]);
+
+  console.log(lockedSeats);
+
+  const handleSelectSeat = (
+    row,
+    seatNumber,
+    type,
+    price
+  ) => {
+    const seatId = `${row}${seatNumber}`;
+
+    setSelectedSeats((prev) => {
+      const exists = prev.find(
+        (s) => s.seatNumber === seatId
+      );
+
+      if (exists) {
+        return prev.filter(
+          (s) => s.seatNumber !== seatId
+        );
+      }
+
+      return [
+        ...prev,
+        {
+          seatNumber: seatId,
+          type,
+          price,
+        },
+      ];
+    });
+  };
+
   const groupedSeats =
     showData?.seatLayout &&
     Object.entries(
       showData.seatLayout.reduce((acc, curr) => {
-        const typeKey = curr.type?.toLowerCase().trim();
+        const key = curr.type?.toLowerCase();
 
-        if (!acc[typeKey]) {
-          acc[typeKey] = {
+        if (!acc[key]) {
+          acc[key] = {
             label: curr.type,
             price: curr.price,
             rows: [],
           };
         }
 
-        acc[typeKey].rows.push(curr);
+        acc[key].rows.push(curr);
+
         return acc;
       }, {})
-    ).sort(([a], [b]) => {
-      const order = ["premium", "executive", "normal"];
-
-      const indexA = order.indexOf(a);
-      const indexB = order.indexOf(b);
-
-      return (indexA === -1 ? 999 : indexA) - (indexB === -1 ? 999 : indexB);
-    });
+    );
 
   return (
     <div className="h-screen flex flex-col bg-gray-50">
 
-      {/* 🔝 HEADER */}
+      {/* HEADER */}
       <div className="fixed top-0 w-full z-10">
         <Header showData={showData} />
       </div>
 
-      {/* 🎬 SEATS */}
+      {/* SEATS */}
       <div className="flex-1 mt-[180px] mb-[110px] overflow-y-auto px-4 py-6">
-        <div className="max-w-4xl mx-auto flex flex-col items-center">
+        <div className="max-w-5xl mx-auto">
 
-          {groupedSeats && (
-            <div className="w-full">
+          {groupedSeats?.map(
+            ([type, { label, price, rows }]) => (
+              <div key={type} className="mb-10">
 
-              {groupedSeats.map(([type, { label, price, rows }]) => (
-                <div key={type} className="mb-10">
+                <h2 className="text-center font-semibold text-gray-700 mb-4">
+                  {label} - ₹{price}
+                </h2>
 
-                  {/* Section Title */}
-                  <h2 className="text-center font-semibold text-gray-700 mb-4">
-                    {label} - ₹{price}
-                  </h2>
+                <div className="flex flex-col items-center gap-3">
 
-                  <div className="flex flex-col items-center gap-2">
-
-                    {rows.map((rowObj) => (
+                  {rows
+                    .sort((a, b) =>
+                      a.row.localeCompare(b.row)
+                    )
+                    .map((rowObj) => (
                       <div
                         key={rowObj.row}
-                        className="flex items-center justify-center gap-2"
+                        className="flex items-center gap-2"
                       >
-                        {/* Row Label */}
-                        <span className="w-6 text-xs text-gray-500 text-right">
+                        <span className="w-5 text-xs">
                           {rowObj.row}
                         </span>
 
-                        {/* Seats */}
                         <div className="flex gap-2">
-                          {rowObj.seats?.map((seat, i) => (
-                            <React.Fragment key={i}>
 
-                              {/* 🎬 Middle Gap */}
-                              {seat.number === 6 && <div className="w-4"></div>}
+                          {rowObj.seats?.map(
+                            (seat, i) => (
+                              <React.Fragment key={i}>
 
-                              <Seat
-                                seat={seat}
-                                row={rowObj.row}
-                                selectedSeats={selectedSeats}
-                                onClick={() =>
-                                  handleSelectSeat(rowObj.row, seat.number)
-                                }
-                              />
-                            </React.Fragment>
-                          ))}
+                                {seat.number === 6 && (
+                                  <div className="w-4"></div>
+                                )}
+
+                                <Seat
+                                  seat={seat}
+                                  row={rowObj.row}
+                                  selectedSeats={
+                                    selectedSeats
+                                  }
+                                  lockedSeats={lockedSeats}
+                                  onClick={() =>
+                                    handleSelectSeat(
+                                      rowObj.row,
+                                      seat.number,
+                                      rowObj.type,
+                                      rowObj.price
+                                    )
+                                  }
+                                />
+
+                              </React.Fragment>
+                            )
+                          )}
+
                         </div>
                       </div>
                     ))}
 
-                  </div>
                 </div>
-              ))}
 
-            </div>
+              </div>
+            )
           )}
 
-          {/* 🎥 SCREEN */}
-          <div className="mt-10 flex flex-col items-center">
+          {/* SCREEN */}
+          <div className="mt-12 flex flex-col items-center">
             <img
               src={screenImg}
               alt="screen"
-              className="w-[320px] opacity-90"
+              className="w-[320px]"
             />
-            <p className="text-xs text-gray-500 mt-1">
+
+            <p className="text-xs text-gray-500 mt-2">
               All eyes this way 👀
             </p>
           </div>
+
         </div>
       </div>
 
-      {/* 🔻 FOOTER */}
+      {/* FOOTER */}
       <div className="fixed bottom-0 w-full bg-white border-t p-3">
-        <Footer selectedSeats={selectedSeats} />
+        <Footer selectedSeats={selectedSeats} 
+              showData={showData}/>
       </div>
 
     </div>

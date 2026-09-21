@@ -1,64 +1,113 @@
-import React from 'react'
-import { ordersData } from '../../utils/constants'
-import { MdChair } from 'react-icons/md'   // ✅ FIX: Added this import
+import React from "react";
+import { MdChair } from "react-icons/md";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import { getUserBookings } from "../../apis";
 
 const BookingHistory = () => {
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["Bookings"],
+    queryFn: getUserBookings,
+    placeholderData: keepPreviousData,
+  });
+
+  if (isLoading) {
+    return (
+      <div className="px-6">
+        <h3 className="text-xl font-semibold mb-4">Your Orders</h3>
+        <p>Loading...</p>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="px-6">
+        <h3 className="text-xl font-semibold mb-4">Your Orders</h3>
+        <p className="text-red-500">
+          Error fetching booking history.
+        </p>
+      </div>
+    );
+  }
+
+  const bookings = data?.data?.bookings || [];
+
+  if (bookings.length === 0) {
+    return (
+      <div className="px-6">
+        <h3 className="text-xl font-semibold mb-4">Your Orders</h3>
+        <p>No bookings found.</p>
+      </div>
+    );
+  }
+
   return (
-    <div className='px-6 rounded-md'>
-      <h3 className='text-xl font-semibold mb-4'>Your Orders</h3>
+    <div className="px-6 rounded-md">
+      <h3 className="text-xl font-semibold mb-4">
+        Your Orders
+      </h3>
 
-      {ordersData.map((order) => (
-        <div key={order.id} className='bg-white p-5 rounded-md mb-4 overflow-hidden'>
-          <div className='flex items-start gap-10'>
-            <img src={order.poster} alt='' className='w-30 h-40 object-cover rounded' />
+      {bookings.map((booking) => (
+        <div
+          key={booking._id}
+          className="bg-white p-5 rounded-md mb-4"
+        >
+          <div className="flex gap-8">
 
-            {/* Divider */}
-            <div className='h-40 border border-gray-300 border-dashed'></div>
+            <img
+              src={booking.showId.movie.posterUrl}
+              alt=""
+              className="w-28 h-40 rounded object-cover"
+            />
 
-            <div className='flex items-start justify-between w-full'>
-              <div className='flex-1'>
-                <p className='font-normal text-lg'>{order.title}</p>
-                <p className='text-sm text-gray-500'>{order.format}</p>
-                <p className='text-sm font-semibold text-gray-700 mt-2'>
-                  {order.datetime} - {order.cinema}
-                </p>
-                <small className='text-gray-700 mt-1'>
-                  Quantity: {order.quantity}
-                </small>
-                <p className='text-md font-semibold text-gray-700 mt-2'>
-                  <MdChair className='inline items-center mr-2' size={24} />
-                  {order.seats}
-                </p>
-              </div>
-              <p>M-Ticket</p>
+            <div className="flex-1">
+
+              <h2 className="text-xl font-semibold">
+                {booking.showId.movie.title}
+              </h2>
+
+              <p className="text-gray-500">
+                {booking.showId.format}
+              </p>
+
+              <p className="mt-2">
+                {booking.showId.date} • {booking.showId.startTime}
+              </p>
+
+              <p>
+                {booking.showId.theater.name}
+              </p>
+
+              <p className="mt-2 flex items-center gap-2">
+                <MdChair />
+                {booking.seats.join(", ")}
+              </p>
+
+              <p className="mt-2">
+                Payment :
+                {" "}
+                {booking.paymentMethod.toUpperCase()}
+              </p>
+
+              <p>
+                Booking ID :
+                {" "}
+                {booking.bookingRef}
+              </p>
+
+              <p>
+                Total :
+                {" "}
+                ₹{booking.bookingFee.total}
+              </p>
+
             </div>
-          </div>
 
-          <div className='p-4 text-right'>
-            <p className='text-sm text-gray-500'>
-              Ticket: ₹{order.ticket.toFixed(2)} + Convenience Fees: ₹{order.fee.toFixed(2)}
-            </p>
-            <p className='text-xl font-bold'>₹{order.total.toFixed(2)}</p>
-          </div>
-
-          <div className='p-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-gray-600 mb-8'>
-            <div>
-              <p className='font-semibold'>Booking Date & Time</p>
-              <p>{order.bookingTime}</p>
-            </div>
-            <div>
-              <p className='font-semibold'>Payment Method</p>
-              <p>{order.paymentMethod}</p>
-            </div>
-            <div>
-              <p className='font-semibold'>Booking ID</p>
-              <p>{order.id}</p>
-            </div>
           </div>
         </div>
       ))}
     </div>
-  )
-}
+  );
+};
 
-export default BookingHistory
+export default BookingHistory;

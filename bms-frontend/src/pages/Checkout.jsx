@@ -1,11 +1,224 @@
-import React from "react";
+import React, { useEffect, useState} from "react";
 import Header from "../components/seat-layout/Header";
 import dayjs from "dayjs";
 import { FaInfoCircle } from "react-icons/fa";
 import { BiSolidOffer } from "react-icons/bi";
 import { CiCircleQuestion, CiUser } from "react-icons/ci";
 
+import { useAuth } from "../context/AuthContext";
+import { useLocation } from "../context/LocationContext";
+import { useSeatContext } from "../context/SeatContext";
+import { socket } from "../utils/socket";
+import { toast } from "react-toastify";
+import { useNavigate } from "react-router-dom";
+import { razorpayScript } from "../utils/constants";
+import { useMutation } from "@tanstack/react-query";
+import {createOrderRazorpay, verifyPaymentRazorpay , bookShow} from "../apis/index";
+
+
+function loadScript(src) {
+  return new Promise((resolve) => {
+    const script = document.createElement("script");
+    script.src = src;
+    script.onload = () => {
+      resolve(true);
+    };
+    script.onerror = () => {
+      resolve(false);
+    };
+
+    document.body.appendChild(script);
+  })
+
+};
+
+
+
 const Checkout = () => {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { location } = useLocation();
+  const { selectedSeats, showData } = useSeatContext();
+  const [timeLeft, setTimeLeft] = useState(300); // 5 minutes = 300 seconds
+ useEffect(() => {
+  if (!showData?._id || !user?._id) return;
+
+  const interval = setInterval(() => {
+    setTimeLeft((prev) => {
+      if (prev <= 1) {
+        clearInterval(interval);
+
+        socket.emit("unlock-seats", {
+          showId: showData._id,
+          seatIds: selectedSeats.map(
+            (seat) => seat.seatNumber
+          ),
+          userId: user._id,
+        });
+
+        toast.error("Seat lock expired");
+
+        navigate("/");
+
+        return 0;
+      }
+
+      return prev - 1;
+    });
+  }, 1000);
+
+  return () => clearInterval(interval);
+}, [
+  showData,
+  user,
+  selectedSeats,
+  navigate,
+]);
+  if (!showData) {
+  return (
+    <div className="h-screen flex items-center justify-center">
+      Loading...
+    </div>
+  );
+}
+
+/*payment gateway integration start*/
+
+const createOrderMutation = useMutation({
+  mutationFn: (reqData) => createOrderRazorpay(reqData),
+
+  onSuccess: (data) => {
+
+  const orderData = data?.data;
+
+  console.log("ORDER DATA =", orderData);
+
+  console.log(
+  "RAZORPAY KEY =>",
+  import.meta.env.VITE_RAZORPAY_API_KEY
+);
+  const options = {
+  key: import.meta.env.VITE_RAZORPAY_API_KEY,
+  amount: orderData.amount,
+  currency: orderData.currency,
+  order_id: orderData.id,
+  name: "BookMyScreen",
+  description: "Movie Ticket Booking",
+
+    handler: async function (response) {
+
+  try {
+
+    await verifyPaymentRazorpay({
+      razorpay_order_id: response.razorpay_order_id,
+      razorpay_payment_id: response.razorpay_payment_id,
+      razorpay_signature: response.razorpay_signature,
+    });
+
+    await bookShow({
+      showId: showData._id,
+
+      seats: selectedSeats.map(s => s.seatNumber),
+
+      paymentId: response.razorpay_payment_id,
+
+      bookingFee: {
+        ticketPrice: base,
+        convenience: tax,
+        total,
+      },
+    });
+
+    socket.emit("unlock-seats", {
+      showId: showData._id,
+      userId: user._id,
+      seatIds: selectedSeats.map(s => s.seatNumber),
+    });
+
+    toast.success("Booking Successful");
+
+    navigate("/profile/bookings");
+
+  } catch (err) {
+
+    console.log(err);
+
+    toast.error("Booking Failed");
+
+  }
+
+},
+    prefill: {
+      name: user?.name,
+      email: user?.email,
+    },
+
+    theme: {
+      color: "#6D28D9",
+    },
+  };
+
+  const paymentObject = new window.Razorpay(options);
+
+  paymentObject.open();
+},
+
+  onError: (err) => {
+  console.log("FULL ERROR =", err);
+  console.log("RESPONSE =", err?.response);
+  console.log("DATA =", err?.response?.data);
+
+  toast.error("Unable to create order");
+}
+});
+
+const handleBookSeats = async () => {
+  try {
+    const res = await loadScript(razorpayScript);
+
+    if (!res) {
+      toast.error("Razorpay SDK failed to load");
+      return;
+    }
+
+    const reqData = {
+      amount: total,
+    };
+
+    createOrderMutation.mutate(reqData);
+
+  } catch (error) {
+    console.log(error);
+    toast.error(error?.message || "Something went wrong");
+  }
+};
+
+
+
+/*payment gateway integration end*/
+
+
+const verifyPaymentMutation = useMutation({
+  mutationFn: (reqData) => verifyPaymentRazorpay(reqData),
+
+  onSuccess: (data) => {
+    toast.success(data?.data?.message);
+    navigate("/profile/Bookings");
+  },
+
+  onError: (err) => {
+    console.log(err);
+    toast.error("Payment verification failed");
+  },
+});
+
+
+  console.log("DATE =", showData?.date);
+  console.log("STARTTIME =", showData?.startTime);
+  console.log("FULL SHOWDATA =", showData);
+  console.log(selectedSeats)
+  console.log(showData);
+
 
   const shows = {
     _id: "show123",
@@ -26,20 +239,48 @@ const Checkout = () => {
     },
   };
 
-  const selectedSeats = [
-    { type: "PREMIUM", seatNumber: "B5", price: 510 },
-    { type: "PREMIUM", seatNumber: "B6", price: 510 },
-  ];
+  const bookTicketMutation = useMutation({
+  mutationFn: (reqData) => bookShow(reqData),
+  onSuccess: (data) => {
+    console.log (data);
+    toast.success(data?.data?.message);
+    socket.emit("unlock-seats", {
+      showId: showData._id,
+      userId: user._id,
+      seatIds: selectedSeats
+    })
+    navigate("/profile/Bookings");
+  },
+  onError: (err) => {
+    console.log(err);
+  }
+  })
 
-  const user = {
-    name: "Ashutosh Gaud",
-    phone: "8652547528",
-    email: "ashutoshgaud9945@gmail.com",
+
+
+  /* Convert SeatContext data -> Checkout data */
+  const seatData = selectedSeats.map((seat) => {
+  if (typeof seat === "string") {
+    return {
+      type: seat.startsWith("E") ? "PREMIUM" : "EXECUTIVE",
+      seatNumber: seat,
+      price: seat.startsWith("E") ? 510 : 290,
+    };
+  }
+
+  return {
+    type: seat.type || "EXECUTIVE",
+    seatNumber:
+      seat.seatNumber ||
+      `${seat.row || ""}${seat.number || ""}`,
+    price: seat.price || 290,
   };
+});
 
   /* GROUP SEATS */
   const groupSeatsByType = (seats) => {
     const grouped = {};
+
     seats.forEach((seat) => {
       if (!grouped[seat.type]) grouped[seat.type] = [];
       grouped[seat.type].push(seat.seatNumber);
@@ -51,159 +292,229 @@ const Checkout = () => {
     }));
   };
 
-  /* PRICE CALCULATION */
-  const calculateTotalPrice = (seats) => {
-    const base = seats.reduce((acc, seat) => acc + seat.price, 0);
-    const tax = Math.round(base * 0.18);
-    const total = base + tax;
-    return { base, tax, total };
-  };
+  /* PRICE */
+  const base = seatData.reduce((acc, seat) => acc + seat.price, 0);
+  const tax = Math.round(base * 0.18);
+  const total = base + tax;
 
-  const { base, tax, total } = calculateTotalPrice(selectedSeats);
+
+  const handlePayment = async () => {
+  console.log("🔥 PAY BUTTON CLICKED");
+
+  try {
+    console.log("🔥 CALLING CREATE ORDER API");
+
+    const response = await createOrder({
+      amount: totalAmount,
+      showId: showData._id,
+      seats: selectedSeats,
+    });
+
+    console.log("🔥 CREATE ORDER RESPONSE", response);
+
+  } catch (error) {
+    console.log("🔥 PAYMENT ERROR", error);
+  }
+};
 
   return (
-    <div className="min-h-screen w-full bg-white">
+  <>
+    {/* FLOATING COUNTDOWN */}
+    <div className="fixed top-24 right-6 z-50">
+  <div
+  className={`
+    mb-4
+    rounded-xl
+    p-3
+    text-center
+    font-bold
 
+    ${
+  timeLeft <= 60
+    ? "bg-gradient-to-r from-purple-600 to-purple-400 text-white"
+    : "bg-gradient-to-r from-slate-900 via-purple-900 to-slate-900 text-white"
+}
+  `}
+>
+  ⏳ Seat Hold:
+  {" "}
+
+  {String(Math.floor(timeLeft / 60)).padStart(2, "0")}:
+  {String(timeLeft % 60).padStart(2, "0")}
+</div>
+</div>
+
+    <div className="min-h-screen bg-gray-100">
       <Header type="checkout" showData={shows} />
 
-      <div className="max-w-6xl mx-auto px-4 py-6 grid lg:grid-cols-3 gap-6">
+      <div className="max-w-7xl mx-auto px-4 py-8 grid lg:grid-cols-3 gap-8">
 
-        {/* LEFT SECTION */}
+        {/* LEFT */}
         <div className="lg:col-span-2 space-y-6">
-
-          {/* Movie Details */}
-          <div className="flex gap-4 items-start">
+          {/* Movie Card */}
+          <div className="bg-white rounded-3xl shadow-md p-5 flex gap-5">
             <img
-              src={shows.movie.posterUrl}
-              alt={shows.movie.title}
-              className="w-[60px] h-[90px] rounded object-cover"
+              src={showData.movie.posterUrl}
+              alt={showData.movie.title}
+              className="w-24 h-36 rounded-xl object-cover"
             />
 
             <div>
-              <h3 className="font-semibold text-lg">
-                {shows.movie.title}
-              </h3>
+              <h2 className="text-2xl font-bold">
+                {showData.movie.title}
+              </h2>
 
-              <p className="text-sm text-gray-600">
+              <p className="text-gray-500 mt-1">
                 {shows.movie.certification} |{" "}
                 {shows.movie.languages.join(", ")} |{" "}
                 {shows.movie.format.join(", ")}
               </p>
 
-              <p className="text-sm text-gray-500 mt-1">
-                {shows.date} | {shows.startTime}
-              </p>
+            <p className="mt-2 text-gray-600">
+              {showData?.date} | {showData?.startTime}
+            </p>
 
-              <p className="text-sm text-gray-600">
-                {shows.theatre.name}, {shows.theatre.city},{" "}
-                {shows.theatre.state}
+              <p className="text-gray-600">
+                {showData?.theater?.name}, {showData?.theater?.city}
               </p>
             </div>
           </div>
 
-          {/* Show Details */}
-          <div className="border rounded-[24px] px-6 py-5">
-
-            <p className="border-b pb-4">
-              {
-                dayjs(shows.date, "DD-MM-YYYY")
-                  .format("D MMM YYYY")
-              } • {shows.startTime}
+          {/* Booking Summary */}
+          <div className="bg-white rounded-3xl shadow-md p-6">
+            <p className="font-semibold border-b pb-4">
+              {dayjs(showData?.date, "DD-MM-YYYY").format("D MMM YYYY")} • {showData?.startTime}
             </p>
 
-            <div className="flex justify-between mt-4">
-              <p>{selectedSeats.length} Tickets</p>
+            <div className="flex justify-between mt-5">
+              <p className="font-medium">
+                {seatData.length} Tickets
+              </p>
 
               <div className="text-right">
-                {groupSeatsByType(selectedSeats).map(({ type, seats }) => (
-                  <p key={type}>
-                    {type} - {seats.join(", ")}
-                  </p>
-                ))}
+                {groupSeatsByType(seatData).map(
+                  ({ type, seats }) => (
+                    <p key={type}>
+                      {type} - {seats.join(", ")}
+                    </p>
+                  )
+                )}
               </div>
             </div>
 
-            <div className="mt-4 border-t pt-3">
-              <p>Base: ₹{base}</p>
-              <p>GST: ₹{tax}</p>
-              <p className="font-semibold mt-2">Total: ₹{total}</p>
+            <div className="mt-5 border-t pt-4">
+              <div className="flex justify-between">
+                <span>Base Amount</span>
+                <span>₹{base}</span>
+              </div>
+
+              <div className="flex justify-between mt-2">
+                <span>GST (18%)</span>
+                <span>₹{tax}</span>
+              </div>
+
+              <div className="flex justify-between font-bold text-lg mt-4">
+                <span>Total</span>
+                <span>₹{total}</span>
+              </div>
             </div>
           </div>
 
-          {/* Cancellation */}
-          <div className="border rounded-[24px] px-5 py-5 text-yellow-800">
-            <p className="flex items-center gap-2">
-              <FaInfoCircle /> No cancellation after payment
+          {/* Warning */}
+          <div className="bg-yellow-50 border border-yellow-300 rounded-2xl p-4">
+            <p className="flex items-center gap-2 text-yellow-800">
+              <FaInfoCircle />
+              No cancellation after payment
             </p>
           </div>
 
           {/* Offers */}
-          <div className="flex justify-between border rounded-[24px] px-6 py-5">
+          <div className="bg-white rounded-2xl shadow-sm p-5 flex justify-between">
             <p className="flex items-center gap-2">
-              <BiSolidOffer /> Offers
+              <BiSolidOffer />
+              Offers
             </p>
-            <p className="text-blue-600 cursor-pointer">
-              View offers
+
+            <button className="text-blue-600 font-medium">
+              View Offers
+            </button>
+          </div>
+        </div>
+
+        {/* RIGHT */}
+        <div className="space-y-6">
+          <div className="bg-white rounded-3xl shadow-md p-6">
+            <h3 className="font-bold text-lg mb-4">
+              Payment Summary
+            </h3>
+
+            <div className="flex justify-between">
+              <span>Order Amount</span>
+              <span>₹{base}</span>
+            </div>
+
+            <div className="flex justify-between mt-2">
+              <span>GST</span>
+              <span>₹{tax}</span>
+            </div>
+
+            <div className="flex justify-between border-t mt-4 pt-4 font-bold text-lg">
+              <span>Total</span>
+              <span>₹{total}</span>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-3xl shadow-md p-6">
+            <h3 className="font-bold text-lg mb-4">
+              Your Details
+            </h3>
+
+            <div className="flex gap-3">
+              <CiUser size={28} />
+
+              <div>
+                <p className="font-semibold">
+                  {user?.name || "Guest User"}
+                </p>
+
+                <p className="text-gray-600">
+                  +91 {user?.phone || "N/A"}
+                </p>
+
+                <p className="text-gray-600">
+                  {user?.email || "N/A"}
+                </p>
+
+                <p className="text-gray-600">
+                  {location || "Mumbai"}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-3xl shadow-md p-5 cursor-pointer">
+            <p className="flex items-center gap-2">
+              <CiCircleQuestion />
+              Terms & Conditions
             </p>
           </div>
 
-        </div>
-
-        {/* RIGHT SECTION */}
-<div className="space-y-6">
-
-  {/* 🔥 Payment Summary Title OUTSIDE */}
-  <h4 className="font-semibold text-lg">Payment Summary</h4>
-
-  {/* Payment Box */}
-  <div className="border rounded-[24px] px-6 py-5">
-
-    <div className="flex justify-between">
-      <span>Order Amount</span>
-      <span>₹{base}</span>
-    </div>
-
-    <div className="flex justify-between mt-2">
-      <span>GST</span>
-      <span>₹{tax}</span>
-    </div>
-
-    <div className="flex justify-between font-semibold border-t mt-3 pt-3">
-      <span>Total</span>
-      <span>₹{total}</span>
-    </div>
-
-  </div>
-
-  {/* 🔥 Your Details Title */}
-  <h4 className="font-semibold text-lg">Your Details</h4>
-
-  {/* User Details Box */}
-  <div className="border rounded-[24px] px-6 py-5 flex gap-3">
-    <CiUser size={24} />
-    <div>
-      <p className="font-medium">{user.name}</p>
-      <p className="text-sm text-gray-600">+91 {user.phone}</p>
-      <p className="text-sm text-gray-600">{user.email}</p>
-    </div>
-  </div>
-
-  {/* Terms */}
-  <div className="border rounded-[24px] px-6 py-5 cursor-pointer">
-    <p className="flex items-center gap-2">
-      <CiCircleQuestion /> Terms & Conditions
-    </p>
-        </div>
-        <div className="flex justify-between items-center bg-black rounded-[24px] px-6 py-4 cursor-pointer">
-            <p className="text-white font-bold">
-                ₹1204 <span className="text-xs font-medium">TOTAL</span>
-            </p>
-            <p className="text-white font-medium">Proceed to Pay</p>
-        </div>
-        </div>
+          <button
+  onClick={() => {
+    console.log("BUTTON CLICKED");
+    alert("BUTTON CLICKED");
+    handleBookSeats();
+  }}
+  className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-2xl py-4 font-bold text-lg shadow-lg hover:scale-[1.02] transition"
+>
+  Pay ₹{total}
+</button>
         </div>
       </div>
-  );
+    </div>
+  </>
+)
+  
 };
 
 export default Checkout;

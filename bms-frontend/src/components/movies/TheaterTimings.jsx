@@ -16,13 +16,14 @@ const TheaterTimings = ({ movieId }) => {
   const navigate = useNavigate();
   const { location } = useLocation();
 
-  // ✅ Backend me Maharashtra hai
-  const state = location || "Maharashtra";
+  const state =
+    location?.state ||
+    location?.name ||
+    location ||
+    "Chandigarh";
 
-  // ✅ Seeded date
   const baseDate = dayjs(
-    "28-04-2026",
-    "DD-MM-YYYY"
+
   );
 
   const [selectedDate, setSelectedDate] =
@@ -35,7 +36,6 @@ const TheaterTimings = ({ movieId }) => {
     baseDate.add(i, "day")
   );
 
-  // ✅ API CALL
   const {
     data: response,
     isLoading,
@@ -49,24 +49,30 @@ const TheaterTimings = ({ movieId }) => {
       formattedDate,
     ],
 
-    queryFn: async () => {
-      const res =
-        await getshowsByMovieAndLocation(
-          movieId,
-          state,
-          formattedDate
-        );
+   queryFn: async () => {
+  console.log("MOVIE ID =>", movieId);
+  console.log("STATE =>", state);
+  console.log("DATE =>", formattedDate);
 
-      console.log("FULL API RESPONSE 👉", res);
+  if (!movieId || movieId.length < 10) {
+    return [];
+  }
 
-      return res;
-    },
+  const res = await getshowsByMovieAndLocation(
+    movieId,
+    state,
+    formattedDate
+  );
+
+  console.log("FULL API RESPONSE 👉", res);
+
+  return res;
+},
 
     placeholderData: keepPreviousData,
   });
 
-  // ✅ Actual array
-  const showData = response?.data || [];
+  const showData = response || [];
 
   console.log("SHOW DATA 👉", showData);
 
@@ -89,7 +95,6 @@ const TheaterTimings = ({ movieId }) => {
 
   return (
     <div className="w-full">
-      {/* DATE SELECTOR */}
       <div className="flex items-center gap-3 overflow-x-auto py-4 px-2 border-b mb-5">
         {next7days.map((date, i) => {
           const isSelected =
@@ -123,14 +128,12 @@ const TheaterTimings = ({ movieId }) => {
         })}
       </div>
 
-      {/* EMPTY */}
       {showData.length === 0 && (
         <div className="py-10 text-center text-gray-500">
           No shows available
         </div>
       )}
 
-      {/* THEATERS */}
       <div className="space-y-8 px-2 pb-10">
         {showData.map((curr, i) => {
           const theater =
@@ -144,7 +147,6 @@ const TheaterTimings = ({ movieId }) => {
               key={i}
               className="border rounded-xl p-4"
             >
-              {/* TOP */}
               <div className="flex items-start gap-4">
                 <img
                   src={theater?.logo}
@@ -163,7 +165,6 @@ const TheaterTimings = ({ movieId }) => {
                 </div>
               </div>
 
-              {/* SHOW BUTTONS */}
               <div className="flex flex-wrap gap-3 mt-5 ml-14">
                 {shows.map((slot, j) => {
                   const theaterId =

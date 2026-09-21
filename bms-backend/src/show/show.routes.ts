@@ -13,6 +13,5 @@ router.get("/", ShowController.getShowsByMovieDateLocation);
 router.get("/:id", ShowController.getShowById);
 
 // Update seat status
-router.put("/:showId", ShowController.updateSeatStatus);
 
 export default router;

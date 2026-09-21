@@ -40,10 +40,33 @@ const showSchema = new Schema<IShow>(
       required: true,
       default: {},
     },
-    seatLayout: {
-      type: [Object], // ✔ minimal fix (same field retained)
-      default: [],
+    seatLayout: [
+  {
+    row: {
+      type: String,
+      required: true,
     },
+
+    seats: [
+      {
+        number: {
+          type: Number,
+          required: true,
+        },
+
+        status: {
+          type: String,
+          enum: [
+            "AVAILABLE",
+            "BOOKED",
+            "BLOCKED",
+          ],
+          default: "AVAILABLE",
+        },
+      },
+    ],
+  },
+],
   },
   { timestamps: true }
 );

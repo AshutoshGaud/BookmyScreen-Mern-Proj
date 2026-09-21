@@ -1,62 +1,85 @@
-<<<<<<< HEAD
-# 🎬 BookMyScreen Movie Booking System Tutorial (MERN Stack)
+# 🎬 BookMyScreen – Movie Booking System
 
-Welcome to the **BookMyScreen** tutorial series – your ultimate guide to building a **full-stack movie ticket booking system** using **React**, **Node.js**, **MongoDB**, and **Express.js**.
+A full-stack movie ticket booking web application built using the MERN stack.
 
-This system includes advanced features like **concurrent seat locking**, **real-time UI updates**, and **theatre-wise show grouping** – inspired by platforms like **BookMyShow**.
+## 🚀 Features
 
-> ✅ Perfect for beginners and intermediate developers looking to create a real-world, scalable, and beautifully designed full-stack project.
-
----
-
-<!-- ## 📺 Watch the Full Playlist:
-👉 [YouTube Playlist](#) *(Add link here)* -->
-
-
-## 📋 Flow Chart for Project Structure:
-🔗 [View Flowchart on Eraser](https://app.eraser.io/workspace/kVaH7d9rIdoOgqli1DRR?origin=share)
-
----
-
-## 🚀 Features Covered:
-
-- 🎭 **Theatre & Show Management**
-- 🎟️ **Movie Listings with Metadata**
-- 🪑 **Dynamic Seat Layouts with Real-Time Status**
-- 🧾 **Booking with Payment Simulation**
-- 🧮 **Concurrency Handling for Seat Booking**
-- 🗺️ **Grouped Showtimes by Location & Theatre**
-- 🔐 **Auth & Role-Based Access (Admin/Customer)**
-- ⚙️ **Clean Architecture**  
-  (Services, Controllers, Routes, Validations)
-- 📦 **MongoDB + Mongoose Models**
-- 💬 **Toast & Modal Feedback UI**
-
----
+- 🎬 Browse and search movies
+- 🎭 View theatres and available shows
+- 📅 Select movie date
+- 📍 Location-based show listings
+- 🪑 Dynamic seat selection
+- 🔒 Real-time seat locking
+- 🎟️ Movie ticket booking
+- 💳 Online payment integration
+- 🔐 User authentication with OTP
+- 👤 User profile management
+- 🧾 Booking details
+- 📱 Responsive user interface
+- ⚡ Real-time updates using Socket.IO
 
 ## 🛠️ Tech Stack
 
-- **Frontend:** React.js, Tailwind CSS, Redux Toolkit
-- **Backend:** Node.js, Express.js, TypeScript
-- **Database:** MongoDB, Mongoose
-- **Deployment:** Render / Vercel *(Optional)*
+### Frontend
+- React.js
+- Tailwind CSS
+- React Router
+- Context API
+- React Query
+- Axios
 
----
+### Backend
+- Node.js
+- Express.js
+- TypeScript
+- JWT Authentication
+- OTP Authentication
+- Socket.IO
 
-## 🙌 Stay Connected
+### Database & Services
+- MongoDB
+- Mongoose
+- Redis
+- Cloudinary
+- Razorpay
 
-- 🔔 **Subscribe on YouTube:** Programming with Amrit
-- 💼 **LinkedIn:** [rajamrit15](https://www.linkedin.com/in/rajamrit15/)
-- 🧑‍💻 **GitHub:** [amritmaurya1504](https://github.com/amritmaurya1504)
+## 📂 Project Structure
 
----
+```text
+BookMyScreen
+│
+├── bms-frontend
+│   └── React Frontend
+│
+└── bms-backend
+    └── Node.js + Express + TypeScript Backend
 
-## 🏷️ Tags
+## Application Flow
 
-`#mernproject` `#moviebooking` `#bookmyshowclone` `#reactjs` `#nodejs`  
-`#mongodb` `#webdevelopment` `#seatbooking` `#techprojects` `#fullstackproject`
+User
+  ↓
+Login / Signup
+  ↓
+Browse Movies
+  ↓
+Select Movie
+  ↓
+Select Location & Date
+  ↓
+Select Theatre & Show
+  ↓
+Select Seats
+  ↓
+Seat Locking
+  ↓
+Checkout
+  ↓
+Payment
+  ↓
+Booking Confirmation
 
----
-=======
-# BookmyScreen-Mern-Proj
->>>>>>> b59f491d6c0ca0b9083cf870810b274f2026da3f
+👨‍💻 Project
+
+BookMyScreen – Movie Booking System
+
+A college final-semester BSc IT project focused on developing a real-world online movie booking platform using modern web technologies.

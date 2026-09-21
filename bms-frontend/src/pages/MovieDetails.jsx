@@ -19,6 +19,8 @@ const MovieDetails = () => {
 
         const data = await res.json();
 
+        console.log("MOVIE DATA =>", data);
+
         // handle both response types
         setMovie(data.movie ?? data);
         setLoading(false);

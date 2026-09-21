@@ -20,14 +20,14 @@ export const getShowsByMovieDateLocation = async (
   next: NextFunction
 ) => {
   try {
-    const { movieId, state, date } = req.query;
+    const { movieId, location, date } = req.query;
 
     // 🔥 DEBUG (optional)
     console.log("QUERY:", req.query);
 
     const shows = await ShowService.getShowsByMovieDateLocation(
       movieId as string,
-      state as string,
+      location as string,
       date as string
     );
 
@@ -45,27 +45,6 @@ export const getShowById = async (
   try {
     const show = await ShowService.getShowById(req.params.id);
     res.status(200).json(show);
-  } catch (error) {
-    next(error);
-  }
-};
-
-export const updateSeatStatus = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-) => {
-  try {
-    const { row, seatNumber, status } = req.query;
-
-    const updatedShow = await ShowService.updateSeatStatus(
-      req.params.showId as string,
-      row as string,
-      Number(seatNumber),
-      status as "AVAILABLE" | "BOOKED" | "BLOCKED"
-    );
-
-    res.status(200).json(updatedShow);
   } catch (error) {
     next(error);
   }

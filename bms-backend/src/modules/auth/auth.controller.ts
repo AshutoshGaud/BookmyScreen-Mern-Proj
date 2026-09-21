@@ -105,22 +105,19 @@ export const verifyOTP = async (
       });
 
     // STORE REFRESH TOKEN
+      console.log("SETTING COOKIES...");
+
+    
     await TokenService.storeRefreshToken(
       user._id.toString(),
       refreshToken
     );
 
     // SET COOKIES
-    res.cookie("accessToken", accessToken, {
-  httpOnly: true,
-  secure: false,
-  sameSite: "lax",
-  maxAge: 1000 * 60 * 60,
-});
-
+   // SET COOKIES
 res.cookie("accessToken", accessToken, {
   httpOnly: true,
-  secure: false, // localhost
+  secure: false,
   sameSite: "lax",
   path: "/",
   maxAge: 1000 * 60 * 60,
@@ -133,6 +130,9 @@ res.cookie("refreshToken", refreshToken, {
   path: "/",
   maxAge: 1000 * 60 * 60 * 24 * 7,
 });
+
+  console.log("ACCESS TOKEN =", accessToken);
+  console.log("REFRESH TOKEN =", refreshToken);
 
     console.log("OTP VERIFIED SUCCESSFULLY");
 

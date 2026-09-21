@@ -1,27 +1,21 @@
 import { useState } from "react";
-import { useAuth } from "../../context/AuthContext"; // ✅ import add karo
+import { useAuth } from "../../context/AuthContext";
 
 const StepAccountCreate = () => {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
 
-  // ✅ hook hamesha component ke andar
   const { activateUserRequest } = useAuth();
 
   const handleActivateAccount = (e) => {
     e.preventDefault();
 
-    if (!name || !phone) return;
+    if (!name || !phone) {
+      return;
+    }
 
-    activateUserRequest(
-      {
-        name,
-        phone,
-      },
-      () => {
-        console.log("Account created");
-      }
-    );
+    // ✅ IMPORTANT FIX
+    activateUserRequest(name, phone);
   };
 
   return (

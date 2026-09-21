@@ -1,15 +1,26 @@
 import mongoose from "mongoose";
 import dayjs from "dayjs";
-import customParseFormat from "dayjs/plugin/customParseFormat";
-dayjs.extend(customParseFormat);
 
 import { MovieModel } from "../../modules/movie/movie.model";
 import { TheaterModel } from "../../modules/theater/theater.model";
 import { ShowModel } from "../../show/show.model";
 import { config } from "../../config/config";
-import { generateSeatLayout } from "../../utils/index";
+import { generateSeatLayout } from "../../utils";
 
-// 💰 Price Map
+const formats = ["2D", "3D", "IMAX", "PVR PXL"];
+
+const allSlots = [
+  "09:00 AM",
+  "10:30 AM",
+  "12:30 PM",
+  "02:00 PM",
+  "04:00 PM",
+  "05:30 PM",
+  "07:30 PM",
+  "09:00 PM",
+  "10:30 PM",
+];
+
 const generatePriceMap = () =>
   new Map([
     ["PREMIUM", 510],
@@ -17,79 +28,77 @@ const generatePriceMap = () =>
     ["NORMAL", 270],
   ]);
 
-// 🎬 Formats
-const formats = ["2D", "3D", "IMAX", "PVR PXL"];
+const getRandomSlots = () => {
+  return [...allSlots]
+    .sort(() => Math.random() - 0.5)
+    .slice(0, Math.floor(Math.random() * 3) + 2); // 2-4 shows
+};
 
-// ⏰ Fixed time slots
-const fixedTimeSlots = [
-  { start: "09:00 AM", end: "11:30 AM" },
-  { start: "12:30 PM", end: "03:00 PM" },
-  { start: "04:00 PM", end: "06:30 PM" },
-  { start: "07:30 PM", end: "10:00 PM" },
-  { start: "10:30 PM", end: "01:00 AM" },
-];
-
-export const seedShow = async () => {
+const seedShow = async () => {
   const movies = await MovieModel.find({});
   const theatres = await TheaterModel.find({});
 
-  if (!movies.length || !theatres.length) {
-    console.error("❌ Movies or theatres not found in DB.");
-    return;
-  }
-
-  const today = dayjs().startOf("day");
+  const today = dayjs();
 
   for (const movie of movies) {
-    for (const theatre of theatres) {
+    // har movie sirf kuch theatres me chalegi
+    const selectedTheatres = theatres;
 
-      // 🔥 8 days (today + next 7 days)
-      for (let d = 0; d < 30; d++) {
-
+    for (const theatre of selectedTheatres) {
+      for (let d = 0; d < 780; d++) {
         const showDate = today.add(d, "day");
-        const formattedDate = showDate.format("DD-MM-YYYY");
 
-        // 🎯 All slots (no missing)
-        for (const slot of fixedTimeSlots) {
+        // kuch dates par show hi nahi
+        if (Math.random() < 0.25) continue;
 
-          const newShow = new ShowModel({
+        const formattedDate =
+          showDate.format("DD-MM-YYYY");
+
+        const slots = getRandomSlots();
+
+        for (const slot of slots) {
+          await ShowModel.create({
             movie: movie._id,
             theater: theatre._id,
             location: theatre.state,
-            format: formats[Math.floor(Math.random() * formats.length)],
+            format:
+              formats[
+                Math.floor(
+                  Math.random() * formats.length
+                )
+              ],
             audioType: "Dolby 7.1",
-            startTime: slot.start,
-            date: formattedDate, // ⚠️ IMPORTANT (DD-MM-YYYY)
+            startTime: slot,
+            date: formattedDate,
             priceMap: generatePriceMap(),
             seatLayout: generateSeatLayout(),
           });
 
-          await newShow.save();
-
           console.log(
-            `🎬 ${movie.title} | ${theatre.name} | ${formattedDate} | ${slot.start}`
+            `🎬 ${movie.title} | ${theatre.name} | ${formattedDate} | ${slot}`
           );
         }
       }
     }
   }
 
-  console.log("✅ Show seeding completed successfully.");
+  console.log("✅ Shows seeded successfully");
 };
 
-// 🚀 RUN SCRIPT
 mongoose
-  .connect(config.databaseUrl as string)
+  .connect(config.databaseReplicaSet as string)
   .then(async () => {
-    console.log("✅ DB connected");
+    console.log("✅ DB Connected");
 
-    // 🧹 Purana data delete
     await ShowModel.deleteMany({});
     console.log("🗑 Old shows deleted");
 
     await seedShow();
 
     await mongoose.disconnect();
+
     console.log("🔌 DB disconnected");
   })
-  .catch((err) => console.log("❌ DB Error:", err));
+  .catch((err) => {
+    console.log(err);
+  });

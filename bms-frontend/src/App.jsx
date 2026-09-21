@@ -8,6 +8,7 @@ import Profile from "./pages/profile";
 import SeatLayout from "./pages/SeatLayout";
 import Checkout from "./pages/Checkout";
 import { Toaster } from "react-hot-toast";
+import { ToastContainer } from "react-toastify";
 
 function App() {
   const location = useLocation();
@@ -27,7 +28,8 @@ function App() {
           },
         }}
       />
-
+      <ToastContainer/>
+      
       <div className="flex flex-col min-h-screen">
         {!hideLayout && <Header />}
 
@@ -43,6 +45,8 @@ function App() {
             />
 
             <Route path="/profile" element={<Profile />} />
+            
+            <Route path="/profile/:tab" element={<Profile />} />
 
             {/* Seat Layout */}
             <Route

@@ -17,10 +17,14 @@ interface TokenPayload extends JwtPayload{
     id: string;
 }
 
-export const isVerfiedUser = async (req: Request, res: Response, next: NextFunction) => {
+export const isVerifiedUser = async (req: Request, res: Response, next: NextFunction) => {
   try {
 
     console.log("🔥 COOKIE DEBUG:", req.cookies); // 👈 ADD THIS
+
+    console.log("ALL COOKIES:", req.cookies);
+console.log("ACCESS TOKEN:", req.cookies?.accessToken);
+console.log("REFRESH TOKEN:", req.cookies?.refreshToken);
 
     const token = req.cookies?.accessToken;
 
