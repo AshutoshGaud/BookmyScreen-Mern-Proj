@@ -1,8 +1,8 @@
 import { config as conf } from "dotenv";
 conf();
 
-console.log("ACCESS_TOKEN_SECRET =", process.env.ACCESS_TOKEN_SECRET);
-console.log("REFRESH_TOKEN_SECRET =", process.env.REFRESH_TOKEN_SECRET);
+// console.log("ACCESS_TOKEN_SECRET =", process.env.ACCESS_TOKEN_SECRET);
+// console.log("REFRESH_TOKEN_SECRET =", process.env.REFRESH_TOKEN_SECRET);
 
 const _config = {
   port: process.env.PORT,
