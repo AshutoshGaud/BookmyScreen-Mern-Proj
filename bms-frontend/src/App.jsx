@@ -4,7 +4,7 @@ import Footer from "./components/shared/Footer";
 import Home from "./pages/Home";
 import Movies from "./pages/Movies";
 import MovieDetails from "./pages/MovieDetails";
-import Profile from "./pages/profile";
+import Profile from "./pages/Profile";
 import SeatLayout from "./pages/SeatLayout";
 import Checkout from "./pages/Checkout";
 import { Toaster } from "react-hot-toast";
