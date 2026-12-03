@@ -11,15 +11,17 @@ const app = express();
 
 // 🔥 MUST BE FIRST (IMPORTANT FIX)
 
+
 app.use(
   cors({
     origin: [
       "http://localhost:5173",
-      "https://bookmy-screen-mern-proj-glauj4l26-team-codex8.vercel.app",
+      /^https:\/\/bookmy-screen-mern-proj-.*\.vercel\.app$/,
     ],
     credentials: true,
   })
 );
+
 
 // 🔥 BODY + COOKIE PARSER
 app.use(express.json());

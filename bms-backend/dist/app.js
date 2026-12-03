@@ -15,7 +15,7 @@ const app = (0, express_1.default)();
 app.use((0, cors_1.default)({
     origin: [
         "http://localhost:5173",
-        "https://bookmy-screen-mern-proj-glauj4l26-team-codex8.vercel.app",
+        /^https:\/\/bookmy-screen-mern-proj-.*\.vercel\.app$/,
     ],
     credentials: true,
 }));

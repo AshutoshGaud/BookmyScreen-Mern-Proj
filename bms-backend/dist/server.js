@@ -21,7 +21,7 @@ const startServer = async () => {
         cors: {
             origin: [
                 "http://localhost:5173",
-                "https://bookmy-screen-mern-proj-glauj4l26-team-codex8.vercel.app",
+                /^https:\/\/bookmy-screen-mern-proj-.*\.vercel\.app$/,
             ],
             methods: ["GET", "POST"],
             credentials: true,
