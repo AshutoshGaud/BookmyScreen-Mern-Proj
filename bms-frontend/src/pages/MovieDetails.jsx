@@ -1,4 +1,5 @@
 import { useParams } from "react-router-dom";
+import { axioswrapper } from "../apis/axiosWrapper";
 import { useEffect, useState } from "react";
 import "./MovieDetails.css";
 import TheaterTimings from "../components/movies/TheaterTimings";
@@ -13,11 +14,11 @@ const MovieDetails = () => {
   useEffect(() => {
     const fetchMovie = async () => {
       try {
-        const res = await fetch(
-          `http://localhost:9000/api/v1/movies/${movieId}`
-        );
+        const res = await axioswrapper.get(`/movies/${movieId}`);
 
-        const data = await res.json();
+        const data = res.data;
+
+        // const data = await res.json();
 
         console.log("MOVIE DATA =>", data);
 
