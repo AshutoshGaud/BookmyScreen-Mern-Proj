@@ -91,15 +91,19 @@ const Recommended = () => {
               onClick={() => handleNavigate(movie)}
               className="cursor-pointer"
             >
-              <img
-                src={
-                  movie.posterUrl?.startsWith("http")
+              
+            <img
+              src={
+                movie.img ||
+                (movie.posterUrl
+                  ? movie.posterUrl.startsWith("http")
                     ? movie.posterUrl
-                    : `http://localhost:9000/${movie.posterUrl}`
-                }
-                alt={movie.title}
-                className="w-full h-[300px] object-cover rounded"
-              />
+                    : `https://bookmyscreen-backend-3j7a.onrender.com/${movie.posterUrl.replace(/^\/+/, "")}`
+                  : "")
+              }
+              alt={movie.title}
+              className="w-full h-[300px] object-cover rounded"
+            />
 
               <h3 className="font-semibold mt-2">
                 {movie.title}
