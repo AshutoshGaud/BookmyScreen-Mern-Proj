@@ -17,11 +17,16 @@ const httpServer = http.createServer(app);
 
 //Create socket.io server
 const io = new Server(httpServer, {
-  cors: {
-    origin: "http://localhost:5173",
-    methods: ["GET", "POST"],
-    credentials: true,
-  },
+  
+cors: {
+  origin: [
+    "http://localhost:5173",
+    "https://bookmy-screen-mern-proj-glauj4l26-team-codex8.vercel.app",
+  ],
+  methods: ["GET", "POST"],
+  credentials: true,
+},
+
 });
 
 io.on("connection", (socket) => {
