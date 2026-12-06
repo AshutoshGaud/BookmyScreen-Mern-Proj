@@ -6,14 +6,15 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.sendOTPEmail = exports.verifyOTP = exports.hashOTP = exports.generateOTP = void 0;
 const crypto_1 = __importDefault(require("crypto"));
 const config_1 = require("../../config/config");
-const nodemailer_1 = __importDefault(require("nodemailer"));
-const mailgen_1 = __importDefault(require("mailgen"));
-// generate otp
+const resend_1 = require("resend");
+// Resend email service
+const resend = new resend_1.Resend(process.env.RESEND_API_KEY);
+// Generate OTP
 const generateOTP = () => {
     return crypto_1.default.randomInt(1000, 9999);
 };
 exports.generateOTP = generateOTP;
-// hash otp
+// Hash OTP
 const hashOTP = (data) => {
     if (!config_1.config.hashingSecret) {
         throw new Error("Hashing secret is not defined");
@@ -24,53 +25,35 @@ const hashOTP = (data) => {
         .digest("hex");
 };
 exports.hashOTP = hashOTP;
-// verify otp
+// Verify OTP
 const verifyOTP = (hashedOTP, data) => {
     const newHashedOTP = (0, exports.hashOTP)(data);
     return newHashedOTP === hashedOTP;
 };
 exports.verifyOTP = verifyOTP;
-// transporter
-const transporter = nodemailer_1.default.createTransport({
-    service: "gmail",
-    auth: {
-        user: process.env.EMAIL_USERNAME,
-        pass: process.env.EMAIL_PASSWORD,
-    },
-});
-// send otp email
+// Send OTP Email
 const sendOTPEmail = async (email, otp) => {
-    const mailGenerator = new mailgen_1.default({
-        theme: "default",
-        product: {
-            name: "bookMyScreen",
-            link: "https://github.com/AshutoshGaud",
-            logo: "https://res.cloudinary.com/amritrajmaurya/image/upload/v1751475322/zu4fnmh2jljzbtey77ah.png",
-        },
-    });
-    const emailBody = {
-        body: {
-            name: email,
-            intro: "Welcome to bookMyScreen! We're excited to have you onboard.",
-            action: {
-                instructions: "Use the OTP below to verify your account:",
-                button: {
-                    color: "#323232",
-                    text: `${otp}`,
-                    link: "#",
-                },
-            },
-            outro: "This OTP will expire in 2 minutes. If you didn’t request it, please ignore this email.",
-        },
-    };
-    const emailHtml = mailGenerator.generate(emailBody);
-    const message = {
-        from: process.env.EMAIL_USERNAME,
+    if (!process.env.RESEND_API_KEY) {
+        throw new Error("RESEND_API_KEY is missing");
+    }
+    const { data, error } = await resend.emails.send({
+        from: "bookMyScreen <onboarding@resend.dev>",
         to: email,
         subject: "Your OTP for bookMyScreen",
-        html: emailHtml,
-    };
-    const info = await transporter.sendMail(message);
-    return info.messageId;
+        html: `
+      <div style="font-family: Arial, sans-serif; padding: 20px;">
+        <h2>Welcome to bookMyScreen!</h2>
+        <p>Use the OTP below to verify your account:</p>
+        <h1 style="letter-spacing: 5px;">${otp}</h1>
+        <p>This OTP will expire in 2 minutes.</p>
+        <p>If you didn't request this OTP, please ignore this email.</p>
+      </div>
+    `,
+    });
+    if (error) {
+        console.error("RESEND EMAIL ERROR:", error);
+        throw new Error(error.message);
+    }
+    return data?.id;
 };
 exports.sendOTPEmail = sendOTPEmail;

@@ -46,7 +46,15 @@ export const AuthProvider = ({ children }) => {
         toast.success("OTP sent");
         onNext && onNext();
       },
-      onError: () => toast.error("OTP failed"),
+      onError: (err) => {
+      console.log("OTP ERROR:", err);
+      console.log("OTP ERROR RESPONSE:", err.response?.data);
+      console.log("OTP STATUS:", err.response?.status);
+
+      toast.error(
+        err.response?.data?.message || "OTP failed"
+      );
+    }, 
     });
   };
 

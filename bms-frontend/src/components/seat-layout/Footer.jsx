@@ -1,42 +1,42 @@
+
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { socket } from "../../utils/socket";
 
-const Footer = ({
-  selectedSeats = [],
-
-  showData,
-}) => {
+const Footer = ({ selectedSeats = [], showData }) => {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const totalPrice = selectedSeats.reduce(
-    (total, seat) => total + seat.price,
-    0
-  );
-
- const handleProceed = () => {
-  if (!selectedSeats.length) return;
-
-  console.log("SOCKET STATUS:", socket.connected);
-
-  const payload = {
-    showId: showData?._id,
-    seatIds: selectedSeats.map(
-      (seat) => seat.seatNumber
-    ),
-    userId: user?._id,
-  };
-
-  console.log("LOCK REQUEST:", payload);
-
-  socket.emit("lock-seats", payload);
-
-  console.log("Lock seat event emitted");
-
-  navigate("/checkout");
+  const seatPrices = {
+  PREMIUM: 510,
+  EXECUTIVE: 290,
+  NORMAL: 190,
 };
+
+  const totalPrice = selectedSeats.reduce((total, seat) => {
+    const savedPrice = Number(seat.price);
+
+    const price =
+      Number.isFinite(savedPrice) && savedPrice > 0
+        ? savedPrice
+        : seatPrices[seat.type?.toUpperCase()] || 0;
+
+    return total + price;
+  }, 0);
+
+  const handleProceed = () => {
+    if (!selectedSeats.length) return;
+
+    const payload = {
+      showId: showData?._id,
+      seatIds: selectedSeats.map((seat) => seat.seatNumber),
+      userId: user?._id,
+    };
+
+    socket.emit("lock-seats", payload);
+    navigate("/checkout");
+  };
 
   if (selectedSeats.length > 0) {
     return (
@@ -45,14 +45,11 @@ const Footer = ({
           <div>
             <p className="font-semibold text-lg text-gray-800">
               {selectedSeats.length} Seat
-              {selectedSeats.length > 1 ? "s" : ""}
-              {" "}Selected
+              {selectedSeats.length > 1 ? "s" : ""} Selected
             </p>
 
             <p className="text-sm text-gray-500">
-              {selectedSeats
-                .map((seat) => seat.seatNumber)
-                .join(", ")}
+              {selectedSeats.map((seat) => seat.seatNumber).join(", ")}
             </p>
 
             <p className="text-green-600 font-bold mt-1">
@@ -62,19 +59,7 @@ const Footer = ({
 
           <button
             onClick={handleProceed}
-            className="
-              px-8 py-3
-              bg-gradient-to-r
-              from-purple-600
-              to-indigo-600
-              text-white
-              rounded-xl
-              font-semibold
-              shadow-lg
-              hover:scale-105
-              transition-all
-              duration-200
-            "
+            className="px-8 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl font-semibold shadow-lg hover:scale-105 transition-all duration-200"
           >
             Proceed →
           </button>

@@ -28,6 +28,7 @@
     "nanoid": "^6.0.2",
     "nodemailer": "^7.0.4",
     "razorpay": "^2.9.6",
+    "resend": "^6.42.0",
     "socket.io": "^4.8.3",
     "zod": "^3.25.67"
   },

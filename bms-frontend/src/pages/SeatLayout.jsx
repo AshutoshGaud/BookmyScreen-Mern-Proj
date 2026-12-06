@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from "react";
 import Header from "../components/seat-layout/Header";
 import Footer from "../components/seat-layout/Footer";
@@ -9,7 +10,6 @@ import { useSeatContext } from "../context/SeatContext";
 import { socket } from "../utils/socket";
 import { toast } from "react-toastify";
 
-
 const Seat = ({ seat, row, selectedSeats, lockedSeats, onClick }) => {
   const seatId = `${row}${seat.number}`;
   const isLocked = lockedSeats.includes(seatId);
@@ -18,39 +18,29 @@ const Seat = ({ seat, row, selectedSeats, lockedSeats, onClick }) => {
     (s) => s.seatNumber === seatId
   );
 
-   
   return (
     <button
       onClick={onClick}
-      disabled={
-  seat.status === "occupied" ||
-  isLocked
-}
+      disabled={seat.status === "occupied" || isLocked}
       className={`
-  w-9 h-9 rounded-md text-xs font-medium border flex items-center justify-center
-  transition-all duration-200
-
-  ${
-    seat.status === "occupied"
-      ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-
-      : isLocked
-      ? "bg-red-500 text-white cursor-not-allowed"
-
-      : isSelected
-      ? "bg-purple-600 text-white scale-105 shadow-md"
-
-      : "bg-white border-gray-400 hover:bg-purple-100 hover:scale-105"
-  }
-`}
+        w-9 h-9 rounded-md text-xs font-medium border
+        flex items-center justify-center transition-all duration-200
+        ${
+          seat.status === "occupied"
+            ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+            : isLocked
+            ? "bg-red-500 text-white cursor-not-allowed"
+            : isSelected
+            ? "bg-purple-600 text-white scale-105 shadow-md"
+            : "bg-white border-gray-400 hover:bg-purple-100 hover:scale-105"
+        }
+      `}
     >
-      {
-  seat.status === "occupied"
-    ? "X"
-    : isLocked
-    ? "🔒"
-    : seat.number
-}
+      {seat.status === "occupied"
+        ? "X"
+        : isLocked
+        ? "🔒"
+        : seat.number}
     </button>
   );
 };
@@ -60,102 +50,144 @@ const SeatLayout = () => {
   const [lockedSeats, setLockedSeats] = useState([]);
 
   const {
-  selectedSeats,
-  setSelectedSeats,
-  setShowData,
-} = useSeatContext();
+    selectedSeats,
+    setSelectedSeats,
+    setShowData,
+  } = useSeatContext();
 
-useEffect(() => {
-
-  if (!socket.connected) {
-    socket.connect();
-  }
-
-  socket.on("connect", () => {
-    console.log("CONNECTED:", socket.id);
+  const { data: showData } = useQuery({
+    queryKey: ["show", showId],
+    queryFn: async () => await getShowById(showId),
+    placeholderData: keepPreviousData,
+    enabled: !!showId,
+    select: (res) => res.data,
   });
 
-  return () => {
-    socket.off("connect");
-  };
-
-}, []);
-
-useEffect(() => {
-
-  socket.on("seat-locked", ({ seatIds, showId: incommingShowId }) => {
-    if (incommingShowId !== showId) return;
-
-    setLockedSeats((prev) => [...new Set([...prev, ...seatIds])]);
-  })
-
-
-  socket.on(
-  "seat-locked-failed",
-  ({ alreadyLocked }) => {
-    toast.error(
-      `Seats already locked: ${alreadyLocked.join(
-        ", "
-      )}`
+  useEffect(() => {
+  if (showData) {
+    console.log("========== SHOW DATA ==========");
+    console.log("PRICE MAP:", showData.priceMap);
+    console.log("FIRST SEAT ROW:", showData.seatLayout?.[0]);
+    console.log(
+      "ALL ROW TYPES:",
+      showData.seatLayout?.map((row) => ({
+        row: row.row,
+        type: row.type,
+        price: row.price,
+      }))
     );
   }
-);
-  return () => {
-    socket.off("seat-locked");
-    socket.off("seat-unlocked");
-    socket.off("seat-locked-failed");
-  };
+}, [showData]);
 
-}, []);
-
-const { data: showData } = useQuery({
-  queryKey: ["show", showId],
-  queryFn: async () => await getShowById(showId),
-  placeholderData: keepPreviousData,
-  enabled: !!showId,
-  select: (res) => res.data,
-});
-
-useEffect(() => {
-  if (showData) {
-    setShowData(showData);
-  }
-}, [showData, setShowData]);
+  useEffect(() => {
+    if (showData) {
+      setShowData(showData);
+    }
+  }, [showData, setShowData]);
 
   useEffect(() => {
     setSelectedSeats([]);
+    setLockedSeats([]);
+  }, [showId, setSelectedSeats]);
+
+  // Socket connection
+  useEffect(() => {
+    if (!socket.connected) {
+      socket.connect();
+    }
+
+    const handleConnect = () => {
+      console.log("CONNECTED:", socket.id);
+    };
+
+    socket.on("connect", handleConnect);
+
+    return () => {
+      socket.off("connect", handleConnect);
+    };
+  }, []);
+
+  // Socket seat lock listeners
+  useEffect(() => {
+    if (!showId) return;
+
+    const handleSeatLocked = ({
+      seatIds,
+      showId: incomingShowId,
+    }) => {
+      if (incomingShowId !== showId) return;
+
+      setLockedSeats((prev) =>
+        [...new Set([...prev, ...seatIds])]
+      );
+    };
+
+    const handleSeatLockedFailed = ({ alreadyLocked = [] }) => {
+      toast.error(
+        `Seats already locked: ${alreadyLocked.join(", ")}`
+      );
+    };
+
+    const handleInitialLocks = ({ seatIds = [] }) => {
+      setLockedSeats(seatIds);
+    };
+
+    socket.on("seat-locked", handleSeatLocked);
+    socket.on("seat-locked-failed", handleSeatLockedFailed);
+    socket.on("locked-seats-initials", handleInitialLocks);
+
+    socket.emit("join-show", { showId });
+
+    return () => {
+      socket.off("seat-locked", handleSeatLocked);
+      socket.off("seat-locked-failed", handleSeatLockedFailed);
+      socket.off("locked-seats-initials", handleInitialLocks);
+    };
   }, [showId]);
 
   useEffect(() => {
+  if (showData?.seatLayout) {
+    console.log(
+      "ACTUAL SEAT DATA:",
+      JSON.stringify(showData.seatLayout[0], null, 2)
+    );
 
-  if (!showId) return;
+    console.log(
+      "PRICE MAP:",
+      JSON.stringify(showData.priceMap, null, 2)
+    );
+  }
+}, [showData]);
 
-  socket.emit("join-show", { showId });
+  // Get correct seat price
+  const getSeatType = (row, type) => {
+  if (type) return type.toUpperCase();
 
+  if (["A", "B"].includes(row)) return "NORMAL";
+  if (["C", "D", "E"].includes(row)) return "EXECUTIVE";
+  if (["F", "G"].includes(row)) return "PREMIUM";
 
-  socket.on("locked-seats-initials", ({ seatIds }) => {
-
-    console.log("INITIAL LOCKED:", seatIds);
-
-    setLockedSeats(seatIds);
-
-  });
-
-  return () => {
-  socket.off("locked-seats-initials");
-  socket.off("seat-locked");
+  return "UNKNOWN";
 };
 
-}, [showId]);
+const getSeatPrice = (row, type, rowPrice) => {
+  const seatType = getSeatType(row, type);
 
-  console.log(lockedSeats);
+  const priceMap = {
+    NORMAL: 190,
+    EXECUTIVE: 290,
+    PREMIUM: 510,
+  };
 
-  const handleSelectSeat = (
-    row,
-    seatNumber,
-    type,
-    price
-  ) => {
+  const price = Number(rowPrice);
+
+  return Number.isFinite(price) && price > 0
+    ? price
+    : priceMap[seatType] || 0;
+};
+
+  // Select / unselect seat
+  const handleSelectSeat = (row, seatNumber, type, price) => {
     const seatId = `${row}${seatNumber}`;
 
     setSelectedSeats((prev) => {
@@ -174,22 +206,23 @@ useEffect(() => {
         {
           seatNumber: seatId,
           type,
-          price,
+          price: Number(price) || 0,
         },
       ];
     });
   };
 
-  const groupedSeats =
-    showData?.seatLayout &&
-    Object.entries(
+  // Group seats by type
+  const groupedSeats = showData?.seatLayout
+  ? Object.entries(
       showData.seatLayout.reduce((acc, curr) => {
-        const key = curr.type?.toLowerCase();
+        const seatType = getSeatType(curr.row, curr.type);
+        const key = seatType.toLowerCase();
 
         if (!acc[key]) {
           acc[key] = {
-            label: curr.type,
-            price: curr.price,
+            label: seatType,
+            price: getSeatPrice(curr.row, curr.type, curr.price),
             rows: [],
           };
         }
@@ -198,7 +231,8 @@ useEffect(() => {
 
         return acc;
       }, {})
-    );
+    )
+  : [];
 
   return (
     <div className="h-screen flex flex-col bg-gray-50">
@@ -212,7 +246,7 @@ useEffect(() => {
       <div className="flex-1 mt-[180px] mb-[110px] overflow-y-auto px-4 py-6">
         <div className="max-w-5xl mx-auto">
 
-          {groupedSeats?.map(
+          {groupedSeats.map(
             ([type, { label, price, rows }]) => (
               <div key={type} className="mb-10">
 
@@ -236,42 +270,35 @@ useEffect(() => {
                         </span>
 
                         <div className="flex gap-2">
+                          {rowObj.seats?.map((seat, i) => (
+                            <React.Fragment key={i}>
 
-                          {rowObj.seats?.map(
-                            (seat, i) => (
-                              <React.Fragment key={i}>
+                              {seat.number === 6 && (
+                                <div className="w-4"></div>
+                              )}
 
-                                {seat.number === 6 && (
-                                  <div className="w-4"></div>
-                                )}
+                              <Seat
+                                seat={seat}
+                                row={rowObj.row}
+                                selectedSeats={selectedSeats}
+                                lockedSeats={lockedSeats}
+                                onClick={() =>
+                                handleSelectSeat(
+                                  rowObj.row,
+                                  seat.number,
+                                  getSeatType(rowObj.row, rowObj.type),
+                                  getSeatPrice(rowObj.row, rowObj.type, rowObj.price)
+                                )
+                              }
+                              />
 
-                                <Seat
-                                  seat={seat}
-                                  row={rowObj.row}
-                                  selectedSeats={
-                                    selectedSeats
-                                  }
-                                  lockedSeats={lockedSeats}
-                                  onClick={() =>
-                                    handleSelectSeat(
-                                      rowObj.row,
-                                      seat.number,
-                                      rowObj.type,
-                                      rowObj.price
-                                    )
-                                  }
-                                />
-
-                              </React.Fragment>
-                            )
-                          )}
-
+                            </React.Fragment>
+                          ))}
                         </div>
                       </div>
                     ))}
 
                 </div>
-
               </div>
             )
           )}
@@ -294,8 +321,10 @@ useEffect(() => {
 
       {/* FOOTER */}
       <div className="fixed bottom-0 w-full bg-white border-t p-3">
-        <Footer selectedSeats={selectedSeats} 
-              showData={showData}/>
+        <Footer
+          selectedSeats={selectedSeats}
+          showData={showData}
+        />
       </div>
 
     </div>

@@ -40,8 +40,17 @@ const Checkout = () => {
   const { location } = useLocation();
   const { selectedSeats, showData } = useSeatContext();
   const [timeLeft, setTimeLeft] = useState(300); // 5 minutes = 300 seconds
- useEffect(() => {
-  if (!showData?._id || !user?._id) return;
+ 
+const showId = showData?._id;
+const userId = user?._id;
+const seatIdsKey = selectedSeats
+  .map((seat) => seat.seatNumber)
+  .join(",");
+
+useEffect(() => {
+  if (!showId || !userId || !seatIdsKey) return;
+
+  setTimeLeft(300);
 
   const interval = setInterval(() => {
     setTimeLeft((prev) => {
@@ -49,15 +58,12 @@ const Checkout = () => {
         clearInterval(interval);
 
         socket.emit("unlock-seats", {
-          showId: showData._id,
-          seatIds: selectedSeats.map(
-            (seat) => seat.seatNumber
-          ),
-          userId: user._id,
+          showId,
+          seatIds: seatIdsKey.split(","),
+          userId,
         });
 
         toast.error("Seat lock expired");
-
         navigate("/");
 
         return 0;
@@ -68,19 +74,16 @@ const Checkout = () => {
   }, 1000);
 
   return () => clearInterval(interval);
-}, [
-  showData,
-  user,
-  selectedSeats,
-  navigate,
-]);
-  if (!showData) {
-  return (
-    <div className="h-screen flex items-center justify-center">
-      Loading...
-    </div>
-  );
-}
+}, [showId, userId, seatIdsKey, navigate]);
+
+
+//   return () => clearInterval(interval);
+// }, [
+//   showData,
+//   user,
+//   selectedSeats,
+//   navigate,
+// ]);
 
 /*payment gateway integration start*/
 
@@ -316,6 +319,14 @@ const verifyPaymentMutation = useMutation({
     console.log("🔥 PAYMENT ERROR", error);
   }
 };
+
+if (!showData) {
+  return (
+    <div className="h-screen flex items-center justify-center">
+      Loading...
+    </div>
+  );
+}
 
   return (
   <>
