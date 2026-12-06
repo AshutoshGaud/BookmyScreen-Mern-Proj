@@ -115,24 +115,27 @@ export const verifyOTP = async (
 
     // SET COOKIES
    // SET COOKIES
+
+// SET COOKIES
 res.cookie("accessToken", accessToken, {
   httpOnly: true,
-  secure: false,
-  sameSite: "lax",
+  secure: true,
+  sameSite: "none",
   path: "/",
   maxAge: 1000 * 60 * 60,
 });
 
 res.cookie("refreshToken", refreshToken, {
   httpOnly: true,
-  secure: false,
-  sameSite: "lax",
+  secure: true,
+  sameSite: "none",
   path: "/",
   maxAge: 1000 * 60 * 60 * 24 * 7,
 });
 
-  console.log("ACCESS TOKEN =", accessToken);
-  console.log("REFRESH TOKEN =", refreshToken);
+
+  // console.log("ACCESS TOKEN =", accessToken);
+  // console.log("REFRESH TOKEN =", refreshToken);
 
     console.log("OTP VERIFIED SUCCESSFULLY");
 

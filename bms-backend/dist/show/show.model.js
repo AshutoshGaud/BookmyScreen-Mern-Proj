@@ -79,6 +79,15 @@ const showSchema = new mongoose_1.Schema({
                 type: String,
                 required: true,
             },
+            type: {
+                type: String,
+                enum: ["NORMAL", "EXECUTIVE", "PREMIUM"],
+                required: true,
+            },
+            price: {
+                type: Number,
+                required: true,
+            },
             seats: [
                 {
                     number: {
@@ -87,11 +96,7 @@ const showSchema = new mongoose_1.Schema({
                     },
                     status: {
                         type: String,
-                        enum: [
-                            "AVAILABLE",
-                            "BOOKED",
-                            "BLOCKED",
-                        ],
+                        enum: ["AVAILABLE", "BOOKED", "BLOCKED"],
                         default: "AVAILABLE",
                     },
                 },

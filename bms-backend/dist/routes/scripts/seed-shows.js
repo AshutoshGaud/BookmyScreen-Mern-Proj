@@ -11,71 +11,90 @@ const show_model_1 = require("../../show/show.model");
 const config_1 = require("../../config/config");
 const utils_1 = require("../../utils");
 const formats = ["2D", "3D", "IMAX", "PVR PXL"];
-const allSlots = [
-    "09:00 AM",
-    "10:30 AM",
-    "12:30 PM",
-    "02:00 PM",
-    "04:00 PM",
-    "05:30 PM",
-    "07:30 PM",
-    "09:00 PM",
-    "10:30 PM",
-];
+const allSlots = ["09:00 AM", "07:30 PM"];
 const generatePriceMap = () => new Map([
     ["PREMIUM", 510],
     ["EXECUTIVE", 290],
-    ["NORMAL", 270],
+    ["NORMAL", 190],
 ]);
-const getRandomSlots = () => {
-    return [...allSlots]
-        .sort(() => Math.random() - 0.5)
-        .slice(0, Math.floor(Math.random() * 3) + 2); // 2-4 shows
-};
+const BATCH_SIZE = 100;
 const seedShow = async () => {
     const movies = await movie_model_1.MovieModel.find({});
-    const theatres = await theater_model_1.TheaterModel.find({});
-    const today = (0, dayjs_1.default)();
+    const theatres = await theater_model_1.TheaterModel.find({}).limit(20);
+    if (!movies.length)
+        throw new Error("No movies found");
+    if (!theatres.length)
+        throw new Error("No theatres found");
+    const today = (0, dayjs_1.default)().startOf("day");
+    let operations = [];
+    let totalInserted = 0;
+    let totalProcessed = 0;
+    const saveBatch = async () => {
+        if (!operations.length)
+            return;
+        const result = await show_model_1.ShowModel.bulkWrite(operations, { ordered: false });
+        totalInserted += result.upsertedCount || 0;
+        totalProcessed += operations.length;
+        console.log(`Processed: ${totalProcessed} | Newly inserted: ${totalInserted}`);
+        operations = [];
+    };
     for (const movie of movies) {
-        // har movie sirf kuch theatres me chalegi
-        const selectedTheatres = theatres;
-        for (const theatre of selectedTheatres) {
-            for (let d = 0; d < 780; d++) {
-                const showDate = today.add(d, "day");
-                // kuch dates par show hi nahi
-                if (Math.random() < 0.25)
-                    continue;
-                const formattedDate = showDate.format("DD-MM-YYYY");
-                const slots = getRandomSlots();
-                for (const slot of slots) {
-                    await show_model_1.ShowModel.create({
-                        movie: movie._id,
-                        theater: theatre._id,
-                        location: theatre.state,
-                        format: formats[Math.floor(Math.random() * formats.length)],
-                        audioType: "Dolby 7.1",
-                        startTime: slot,
-                        date: formattedDate,
-                        priceMap: generatePriceMap(),
-                        seatLayout: (0, utils_1.generateSeatLayout)(),
+        for (const theatre of theatres) {
+            for (let d = 0; d < 120; d++) {
+                const formattedDate = today
+                    .add(d, "day")
+                    .format("DD-MM-YYYY");
+                for (const slot of allSlots) {
+                    operations.push({
+                        updateOne: {
+                            filter: {
+                                movie: movie._id,
+                                theater: theatre._id,
+                                date: formattedDate,
+                                startTime: slot,
+                            },
+                            update: {
+                                $setOnInsert: {
+                                    movie: movie._id,
+                                    theater: theatre._id,
+                                    location: theatre.state,
+                                    format: formats[d % formats.length],
+                                    audioType: "Dolby 7.1",
+                                    startTime: slot,
+                                    date: formattedDate,
+                                    priceMap: generatePriceMap(),
+                                    seatLayout: (0, utils_1.generateSeatLayout)(),
+                                },
+                            },
+                            upsert: true,
+                        },
                     });
-                    console.log(`🎬 ${movie.title} | ${theatre.name} | ${formattedDate} | ${slot}`);
+                    if (operations.length >= BATCH_SIZE) {
+                        await saveBatch();
+                    }
                 }
             }
         }
+        console.log(`Completed movie: ${movie.title}`);
     }
-    console.log("✅ Shows seeded successfully");
+    await saveBatch();
+    console.log("✅ Shows seeding completed!");
+    console.log(`Total processed: ${totalProcessed}`);
+    console.log(`New shows inserted: ${totalInserted}`);
 };
-mongoose_1.default
-    .connect(config_1.config.databaseReplicaSet)
-    .then(async () => {
-    console.log("✅ DB Connected");
-    await show_model_1.ShowModel.deleteMany({});
-    console.log("🗑 Old shows deleted");
-    await seedShow();
-    await mongoose_1.default.disconnect();
-    console.log("🔌 DB disconnected");
-})
-    .catch((err) => {
-    console.log(err);
-});
+const start = async () => {
+    try {
+        await mongoose_1.default.connect(config_1.config.databaseReplicaSet);
+        console.log("✅ DB Connected");
+        await seedShow();
+    }
+    catch (error) {
+        console.error("❌ Seeding failed:", error);
+        process.exitCode = 1;
+    }
+    finally {
+        await mongoose_1.default.disconnect();
+        console.log("🔌 DB disconnected");
+    }
+};
+start();

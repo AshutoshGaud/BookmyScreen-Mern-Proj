@@ -10,13 +10,17 @@ export interface IShow {
   startTime: string;
   date: string;
   priceMap: Record<string, number>;
+
   seatLayout: {
     row: string;
+    type: "NORMAL" | "EXECUTIVE" | "PREMIUM";
+    price: number;
     seats: {
       number: number;
       status: "AVAILABLE" | "BOOKED" | "BLOCKED";
     }[];
   }[];
+
   createdAt?: Date;
   updatedAt?: Date;
 }

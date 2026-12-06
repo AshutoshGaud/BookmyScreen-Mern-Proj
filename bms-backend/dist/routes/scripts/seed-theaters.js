@@ -135,8 +135,13 @@ mongoose_1.default
             });
         }
     }
-    await theater_model_1.TheaterModel.deleteMany({});
-    await theater_model_1.TheaterModel.insertMany(theatres);
+    await theater_model_1.TheaterModel.bulkWrite(theatres.map((theater) => ({
+        updateOne: {
+            filter: { name: theater.name },
+            update: { $set: theater },
+            upsert: true,
+        },
+    })));
     console.log(`✅ Seeded ${theatres.length} theatres successfully.`);
     process.exit(0);
 })

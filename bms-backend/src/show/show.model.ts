@@ -40,10 +40,22 @@ const showSchema = new Schema<IShow>(
       required: true,
       default: {},
     },
-    seatLayout: [
+    
+seatLayout: [
   {
     row: {
       type: String,
+      required: true,
+    },
+
+    type: {
+      type: String,
+      enum: ["NORMAL", "EXECUTIVE", "PREMIUM"],
+      required: true,
+    },
+
+    price: {
+      type: Number,
       required: true,
     },
 
@@ -56,17 +68,14 @@ const showSchema = new Schema<IShow>(
 
         status: {
           type: String,
-          enum: [
-            "AVAILABLE",
-            "BOOKED",
-            "BLOCKED",
-          ],
+          enum: ["AVAILABLE", "BOOKED", "BLOCKED"],
           default: "AVAILABLE",
         },
       },
     ],
   },
 ],
+
   },
   { timestamps: true }
 );

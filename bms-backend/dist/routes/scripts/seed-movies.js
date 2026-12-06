@@ -135,8 +135,13 @@ const seedMovies = async () => {
     try {
         await mongoose_1.default.connect(config_1.config.databaseReplicaSet);
         console.log("Connected to DB");
-        await movie_model_1.MovieModel.deleteMany();
-        await movie_model_1.MovieModel.insertMany(movies);
+        await movie_model_1.MovieModel.bulkWrite(movies.map((movie) => ({
+            updateOne: {
+                filter: { title: movie.title },
+                update: { $set: movie },
+                upsert: true,
+            },
+        })));
         console.log("Movies seeded successfully");
         process.exit(0);
     }

@@ -138,8 +138,15 @@ mongoose
       }
     }
 
-    await TheaterModel.deleteMany({});
-    await TheaterModel.insertMany(theatres);
+    await TheaterModel.bulkWrite(
+  theatres.map((theater) => ({
+    updateOne: {
+      filter: { name: theater.name },
+      update: { $set: theater },
+      upsert: true,
+    },
+  }))
+);
 
     console.log(`✅ Seeded ${theatres.length} theatres successfully.`);
     process.exit(0);
