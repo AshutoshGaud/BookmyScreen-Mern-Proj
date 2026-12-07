@@ -78,7 +78,7 @@ const Recommended = () => {
 
 
   return (
-    <div className="w-full py-6 bg-white">
+    <div className="w-full py-6 bg-transparent">
       <div className="max-w-screen-xl mx-auto px-4">
         <h2 className="text-2xl font-semibold mb-4">
           Recommended Movies

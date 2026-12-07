@@ -9,6 +9,10 @@ import SeatLayout from "./pages/SeatLayout";
 import Checkout from "./pages/Checkout";
 import { Toaster } from "react-hot-toast";
 import { ToastContainer } from "react-toastify";
+// import Particles from "./components/Particles";
+// import Prism from "./components/Prism";
+// import PatternWaves from "./components/PatternWaves";
+// import Galaxy from "./components/Galaxy";
 
 function App() {
   const location = useLocation();
@@ -29,8 +33,71 @@ function App() {
         }}
       />
       <ToastContainer/>
+
+      {/* <div className="fixed inset-0 z-0 pointer-events-none">
+  <Particles
+    particleCount={200}
+    particleSpread={10}
+    speed={0.1}
+    particleColors={["#5227FF", "#FF00AA", "#0066FF"]}
+lightMode={false}
+opacity={1}
+    moveParticlesOnHover={true}
+    particleBaseSize={100}
+    sizeRandomness={1}
+    alphaParticles={true}
+    cameraDistance={20}
+    disableRotation={false}
+    shape="circle"
+    glow={0.5}
+    twinkle={0.5}
+    connections={false}
+    clickBurst={true}
+    // lightMode={true}
+  />
+</div> */}
+
+{/* <div className="fixed inset-0 z-0 pointer-events-none">
+  <Prism
+    animationType="rotate"
+    timeScale={0.5}
+    height={3.5}
+    baseWidth={5.5}
+    scale={3.6}
+    hueShift={0}
+    colorFrequency={1}
+    noise={0.5}
+    glow={1}
+  />
+</div> */}
+
+{/* <div className="fixed inset-0 z-0 pointer-events-none">
+  <PatternWaves />
+</div> */}
+
+{/* <div className="fixed inset-0 z-0 pointer-events-none">
+  <Galaxy
+    focal={[0.5, 0.5]}
+    rotation={[1, 0, 0]}
+    starSpeed={0.5}
+    density={1}
+    hueShift={220}
+    disableAnimation={false}
+    speed={1}
+    mouseInteraction={true}
+    glowIntensity={0.3}
+    saturation={0.5}
+    mouseRepulsion={true}
+    repulsionStrength={2}
+    twinkleIntensity={0.4}
+    rotationSpeed={0.05}
+    autoCenterRepulsion={0}
+    transparent={true}
+    blendMode="normal"
+  />
+</div> */}
       
-      <div className="flex flex-col min-h-screen">
+      <div className="flex flex-col min-h-screen relative z-10">
         {!hideLayout && <Header />}
 
         <main className="flex-grow">
