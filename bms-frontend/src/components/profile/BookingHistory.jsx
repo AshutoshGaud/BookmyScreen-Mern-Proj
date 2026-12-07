@@ -42,7 +42,7 @@ const BookingHistory = () => {
   }
 
   return (
-    <div className="px-6 rounded-md">
+    <div className="px-0 sm:px-6 rounded-md w-full">
       <h3 className="text-xl font-semibold mb-4">
         Your Orders
       </h3>
@@ -50,19 +50,19 @@ const BookingHistory = () => {
       {bookings.map((booking) => (
         <div
           key={booking._id}
-          className="bg-white p-5 rounded-md mb-4"
+          className="bg-white p-3 sm:p-5 rounded-md mb-4 w-full"
         >
-          <div className="flex gap-8">
+          <div className="flex gap-3 sm:gap-8 items-start">
 
             <img
               src={booking.showId.movie.posterUrl}
               alt=""
-              className="w-28 h-40 rounded object-cover"
+              className="w-24 h-36 sm:w-28 sm:h-40 shrink-0 rounded object-cover"
             />
 
             <div className="flex-1">
 
-              <h2 className="text-xl font-semibold">
+              <h2 className="text-base sm:text-xl font-semibold break-words">
                 {booking.showId.movie.title}
               </h2>
 

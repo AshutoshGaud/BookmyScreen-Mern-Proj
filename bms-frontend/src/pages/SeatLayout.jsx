@@ -243,7 +243,7 @@ const getSeatPrice = (row, type, rowPrice) => {
       </div>
 
       {/* SEATS */}
-      <div className="flex-1 mt-[180px] mb-[110px] overflow-y-auto px-4 py-6">
+      <div className="flex-1 mt-[180px] mb-[110px] overflow-auto px-2 sm:px-4 py-6">
         <div className="max-w-5xl mx-auto">
 
           {groupedSeats.map(
@@ -263,13 +263,13 @@ const getSeatPrice = (row, type, rowPrice) => {
                     .map((rowObj) => (
                       <div
                         key={rowObj.row}
-                        className="flex items-center gap-2"
+                        className="flex items-center gap-2 w-max mx-auto"
                       >
                         <span className="w-5 text-xs">
                           {rowObj.row}
                         </span>
 
-                        <div className="flex gap-2">
+                        <div className="flex gap-1.5 sm:gap-2 w-max">
                           {rowObj.seats?.map((seat, i) => (
                             <React.Fragment key={i}>
 
@@ -308,7 +308,7 @@ const getSeatPrice = (row, type, rowPrice) => {
             <img
               src={screenImg}
               alt="screen"
-              className="w-[320px]"
+              className="w-[280px] max-w-full sm:w-[320px]"
             />
 
             <p className="text-xs text-gray-500 mt-2">

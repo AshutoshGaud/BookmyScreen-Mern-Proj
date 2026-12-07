@@ -31,7 +31,7 @@ const Profile = () => {
     <>
       {/* Tabs */}
       <div className="bg-[#e5e5e5]">
-        <div className="max-w-7xl mx-auto flex flex-wrap gap-6 py-2 text-sm font-medium">
+  <div className="max-w-7xl mx-auto flex gap-6 overflow-x-auto whitespace-nowrap px-4 py-2 text-sm font-medium">
           {tabs.map((tab) => (
             <button
               key={tab}
@@ -55,7 +55,7 @@ const Profile = () => {
           {activeTab === "profile" && (
             <>
               {/* Header */}
-              <div className="bg-gradient-to-r from-gray-800 to-[#f74565] rounded-md px-6 py-6 flex items-center gap-6 text-white">
+              <div className="bg-gradient-to-r from-gray-800 to-[#f74565] rounded-md px-4 md:px-6 py-6 flex flex-col sm:flex-row items-center sm:items-center gap-4 sm:gap-6 text-white">
                 <div className="relative w-20 h-20 border-4 border-white rounded-full flex items-center justify-center bg-white text-gray-600 cursor-pointer hover:scale-105 transition">
                   <IoMdAdd size={24} />
                 </div>
@@ -81,7 +81,7 @@ const Profile = () => {
                   Account Details
                 </h3>
 
-                <div className="flex items-center justify-between mb-3">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
                   <p className="text-gray-700">Email Address</p>
 
                   <div className="flex items-center gap-2">
@@ -102,7 +102,7 @@ const Profile = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                   <p className="text-gray-700">Mobile Number</p>
 
                   <div className="flex items-center gap-2">

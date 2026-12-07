@@ -12,7 +12,7 @@ const LiveEvents = () => {
                     <img
                         src={event.img}
                         alt={event.title}
-                        className='w-full h-56 object-cover transition-transform duration-300
+                        className='w-full h-56 object-contain transition-transform duration-300
                         ease-in-out group-hover:scale-105'
                         />
                     </div>
