@@ -76,3 +76,7 @@ export const logout = () =>
 
 export const getUser = () =>
   axioswrapper.get("/users/me");
+
+// Demo Login
+export const demoLogin = () =>
+  axioswrapper.post("/auth/demo-login");

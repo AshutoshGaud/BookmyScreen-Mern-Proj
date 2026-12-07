@@ -1,6 +1,12 @@
+
 import { createContext, useContext, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { sendOTP, verifyOTP, activate } from "../apis";
+import {
+  sendOTP,
+  verifyOTP,
+  activate,
+  demoLogin as demoLoginApi,
+} from "../apis";
 import { toast } from "react-hot-toast";
 
 const AuthContext = createContext(null);
@@ -8,35 +14,72 @@ const AuthContext = createContext(null);
 export const AuthProvider = ({ children }) => {
   const [step, setStep] = useState(1);
   const [showModal, setShowModal] = useState(false);
+
   const [user, setUser] = useState(() => {
-  const savedUser = localStorage.getItem("user");
-  return savedUser ? JSON.parse(savedUser) : null;
-});
+    const savedUser = localStorage.getItem("user");
+    return savedUser ? JSON.parse(savedUser) : null;
+  });
+
   const [authData, setAuthData] = useState(null);
   const [email, setEmail] = useState("");
   const [hash, setHash] = useState("");
 
-  // ✅ SEND OTP
+  // SEND OTP
   const sendOtpMutation = useMutation({
     mutationFn: (email) => sendOTP({ email }),
   });
 
-  // ✅ VERIFY OTP
+  // VERIFY OTP
   const verifyOtpMutation = useMutation({
     mutationFn: (data) => verifyOTP(data),
   });
 
-  // ✅ ACTIVATE USER (ONLY ONCE)
+  // ACTIVATE USER
   const activateMutation = useMutation({
     mutationFn: (data) => activate(data),
   });
+
+  // DEMO LOGIN
+  const demoLoginRequest = async () => {
+    try {
+      const res = await demoLoginApi();
+
+      const demoUser = res.data?.user;
+
+      if (!demoUser) {
+        throw new Error("Demo login failed");
+      }
+
+      setUser(demoUser);
+
+      localStorage.setItem(
+        "user",
+        JSON.stringify(demoUser)
+      );
+
+      setShowModal(false);
+      setStep(1);
+      setAuthData(null);
+      setEmail("");
+      setHash("");
+
+      toast.success("Demo login successful!");
+
+    } catch (error) {
+      console.log("DEMO LOGIN ERROR:", error);
+
+      toast.error(
+        error.response?.data?.message || "Demo login failed"
+      );
+    }
+  };
 
   const toggleModal = () => {
     setShowModal((prev) => !prev);
     if (step !== 1) setStep(1);
   };
 
-  // 🔥 SEND OTP
+  // SEND OTP REQUEST
   const sendOtpRequest = (email, onNext) => {
     sendOtpMutation.mutate(email, {
       onSuccess: (res) => {
@@ -47,18 +90,14 @@ export const AuthProvider = ({ children }) => {
         onNext && onNext();
       },
       onError: (err) => {
-      console.log("OTP ERROR:", err);
-      console.log("OTP ERROR RESPONSE:", err.response?.data);
-      console.log("OTP STATUS:", err.response?.status);
-
-      toast.error(
-        err.response?.data?.message || "OTP failed"
-      );
-    }, 
+        toast.error(
+          err.response?.data?.message || "OTP failed"
+        );
+      },
     });
   };
 
-  // 🔥 VERIFY OTP
+  // VERIFY OTP REQUEST
   const verifyOtpRequest = (otp, onNext) => {
     verifyOtpMutation.mutate(
       { email, otp, hash },
@@ -68,10 +107,12 @@ export const AuthProvider = ({ children }) => {
 
           if (res.data?.user?.activateUser) {
             setUser(res.data.user);
+
             localStorage.setItem(
-            "user",
-            JSON.stringify(res.data.user)
+              "user",
+              JSON.stringify(res.data.user)
             );
+
             setShowModal(false);
             toast.success("Login successful");
             return;
@@ -85,7 +126,7 @@ export const AuthProvider = ({ children }) => {
     );
   };
 
-  // 🔥 ACTIVATE USER (FIXED)
+  // ACTIVATE USER
   const activateUserRequest = (name, phone) => {
     if (!authData?.user?._id) {
       toast.error("User not found");
@@ -102,30 +143,32 @@ export const AuthProvider = ({ children }) => {
       {
         onSuccess: (res) => {
           setUser(res.data.user);
+
+          localStorage.setItem(
+            "user",
+            JSON.stringify(res.data.user)
+          );
+
           setShowModal(false);
           toast.success("Account created");
         },
-        onError: (err) => {
-          console.log(err);
-          toast.error("Activation failed");
-        },
+        onError: () => toast.error("Activation failed"),
       }
     );
   };
 
-  // 🔥 LOGOUT
+  // LOGOUT
   const logout = () => {
-  localStorage.removeItem("user");
+    localStorage.removeItem("user");
 
-  setUser(null);
+    setUser(null);
+    setStep(1);
+    setEmail("");
+    setHash("");
+    setAuthData(null);
 
-  setStep(1);
-  setEmail("");
-  setHash("");
-  setAuthData(null);
-
-  toast.success("Logged out");
-};
+    toast.success("Logged out");
+  };
 
   return (
     <AuthContext.Provider
@@ -142,6 +185,7 @@ export const AuthProvider = ({ children }) => {
         sendOtpRequest,
         verifyOtpRequest,
         activateUserRequest,
+        demoLoginRequest,
         logout,
       }}
     >
