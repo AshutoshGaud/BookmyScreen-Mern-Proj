@@ -4,7 +4,7 @@ export interface IUser {
     email: string;
     name: string;
     phone?: number;
-    role: 'admin' | 'user';
+    role: 'admin' | 'user' | 'demo';
     activateUser? : boolean;
     createdAt: Date;
     updatedAt: Date;

@@ -7,8 +7,8 @@ import { IPaymentData, IVerifyPayment } from "./payment.interface";
 export const createOrder = async (data: IPaymentData) => {
   try {
 
-    console.log("KEY =", config.razorpaykey);
-    console.log("SECRET =", config.razorpaysecret);
+    // console.log("KEY =", config.razorpaykey);
+    // console.log("SECRET =", config.razorpaysecret);
 
     const instance = new Razorpay({
       key_id: config.razorpaykey,
