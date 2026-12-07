@@ -43,6 +43,8 @@ A full-stack movie ticket booking web application built using the MERN stack.
 - Cloudinary
 - Razorpay
 
+*Project Status:- This project is currently in its initial version and is under continuous development. I will keep improving its functionality, UI/UX, performance, and adding new features as I continue learning and exploring new technologies.
+
 ## 📂 Project Structure
 
 ```text
@@ -83,3 +85,4 @@ Booking Confirmation
 BookMyScreen – Movie Booking System
 
 A college final-semester BSc IT project focused on developing a real-world online movie booking platform using modern web technologies.
+
